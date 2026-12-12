@@ -117,8 +117,12 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 .sheet-hd b{font-weight:700}
 .sheet-bd{overscroll-behavior:contain}
 [hidden]{display:none!important}
-.texture-preview{width:min(100%,290px);margin:0 auto;border:1px solid var(--line);border-radius:14px;background:#09070d;overflow:hidden;position:relative;aspect-ratio:1}
+.texture-preview{width:min(100%,420px);margin:0 auto;border:1px solid var(--line);border-radius:14px;background:#09070d;overflow:hidden;position:relative;aspect-ratio:1}
 .texture-preview canvas{display:block;width:100%;height:100%;object-fit:contain}
+#sheetEdit .sheet-in{height:92dvh;max-height:92dvh}
+#sheetEdit .sheet-bd{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.editor-preview-sticky{position:sticky;top:-14px;z-index:8;background:linear-gradient(180deg,#120e1a 0%,rgba(18,14,26,.985) 82%,rgba(18,14,26,.92) 100%);padding:8px 0 12px;margin-top:-8px}
+.editor-preview-sticky .texture-preview{width:min(100%,460px)}
 .editor-panel{display:flex;flex-direction:column;gap:12px}
 .editor-title{font-size:9px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;margin:2px 0 7px}
 .editor-note{font-size:9px;letter-spacing:.08em;color:var(--dim);text-align:center;line-height:1.7;margin-top:7px}
@@ -159,7 +163,8 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   .body{padding:10px 11px 12px;gap:8px}
   .sheet-bd{padding:11px}
   .version-options{grid-template-columns:1fr}
-  .texture-preview{width:min(100%,245px)}
+  .texture-preview{width:min(100%,380px)}
+  .editor-preview-sticky .texture-preview{width:min(100%,380px)}
 }
 
 </style>
@@ -203,8 +208,10 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
       <button type="button" class="btn primary" id="btnTransfer">PINDAHKAN TEXTURE KE EDITOR TEXTURE</button>
     </section>
     <section id="editorWorkspace" class="editor-panel" hidden>
-      <div class="editor-title">PREVIEW TEXTURE</div>
-      <div class="texture-preview"><canvas id="editorCanvas" width="512" height="512" aria-label="Preview texture yang sedang diedit"></canvas></div>
+      <div class="editor-preview-sticky">
+        <div class="editor-title">PREVIEW TEXTURE</div>
+        <div class="texture-preview"><canvas id="editorCanvas" width="512" height="512" aria-label="Preview texture yang sedang diedit"></canvas></div>
+      </div>
       <div class="editor-note">GESER FOTO LANGSUNG PADA PREVIEW UNTUK MENGATUR POSISI</div>
       <div>
         <div class="editor-title">PILIH FOTO AKTIF</div>
@@ -218,7 +225,7 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
           <button type="button" class="btn" id="btnShrink" disabled>PERKECIL FOTO</button>
         </div>
         <div class="slider"><label>ZOOM FOTO <i id="zoomValue">100%</i></label><input type="range" id="photoZoom" min="10" max="300" step="5" value="100" disabled></div>
-        <div class="slider"><label>REGANGKAN FOTO <i id="stretchValue">100%</i></label><input type="range" id="photoStretch" min="30" max="250" step="5" value="100" disabled></div>
+        <div class="slider"><label>REGANGKAN FOTO <i id="stretchValue">100%</i></label><input type="range" id="photoStretch" min="10" max="600" step="5" value="100" disabled></div>
         <div>
           <div class="editor-title">GESER FOTO</div>
           <div class="editor-move">
@@ -10047,7 +10054,7 @@ const $ = s => document.querySelector(s);
 const DATA = JSON.parse(document.getElementById('metaData').textContent);
 const S = 1024;
 const state = {
-  sel:null, custom:false, autoRot:false, texCache:{},
+  sel:null, swapSource:null, custom:false, autoRot:false, texCache:{},
   origRGBA:null, baseCanvas:null, appliedCanvas:null,
   editorReady:false, editorLayers:[], activeLayer:-1,
   textureApplied:true, hasTextureEdits:false, exportBusy:false
@@ -10147,20 +10154,40 @@ async function selectSkin(key,skinIdx){
     const texKey=key+'|'+skin.tex;
     let rgba=state.texCache[texKey];
     if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture tidak ditemukan');const off=resS[0]+skin.resOff;const mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
-    state.sel={id:meta.id,key,skin,skinIdx,name:skin.name};state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;state.custom=false;
+    state.sel={id:meta.id,key,skin,skinIdx,name:skin.name};state.swapSource=null;state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;state.custom=false;
     $('#empty').style.display='none';setGeometry(meta.meshes[skin.mesh]);applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
     if($('#sheetEdit').classList.contains('on'))showEditorState();
     toast('MODEL DIPILIH');
   }catch(e){console.error(e);toast('GAGAL MEMUAT MODEL: '+e.message)}
 }
+async function selectSwapSkin(key,skinIdx){
+  if(!state.sel){toast('PILIH MODEL TUJUAN DULU');return}
+  $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN PENGGANTI');
+  try{
+    await initASTC();
+    const meta=DATA.bundles[key],skin=meta&&meta.skins[skinIdx];
+    if(!meta||!skin||skin.tfmt!==51)throw new Error('Skin pengganti tidak didukung');
+    const B=await getBundle(key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));
+    if(!resS)throw new Error('Data texture skin pengganti tidak ditemukan');
+    const texKey=key+'|'+skin.tex;let rgba=state.texCache[texKey];
+    if(!rgba){const off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
+    state.swapSource={id:meta.id,key,skin,skinIdx};
+    state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);
+    state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.custom=false;
+    // Keep the geometry and export destination from PILIH MODEL; only its texture changes.
+    applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
+    if($('#sheetEdit').classList.contains('on'))showEditorState();
+    toast('SKIN PENGGANTI DIPASANG KE MODEL TERPILIH');
+  }catch(e){console.error(e);toast('GAGAL MEMUAT SKIN: '+e.message)}
+}
 function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#selName').textContent=state.sel?state.sel.skin.name:'—'}
 
-function openModelSheet(mode){pickerMode=mode||'select';$('#sheetModelTitle').textContent=pickerMode==='swap'?'GANTI SKIN':'PILIH MODEL';$('#sheetModel').classList.add('on');buildModelGrid()}
+function openModelSheet(mode){pickerMode=mode||'select';if(pickerMode==='swap'&&!state.sel){toast('PILIH MODEL DULU');return}$('#sheetModelTitle').textContent=pickerMode==='swap'?'GANTI SKIN':'PILIH MODEL';$('#sheetModel').classList.add('on');buildModelGrid()}
 function buildModelGrid(){
   const wrap=$('#modelGrid');wrap.innerHTML='';const items=[];
   Object.keys(DATA.bundles).forEach(key=>{const b=DATA.bundles[key];if(b.ver!=='ORI')return;b.skins.forEach((s,i)=>{if(s.tfmt===51)items.push({key,b,s,i})})});
   const groups={};items.forEach(it=>(groups[it.b.id]=groups[it.b.id]||[]).push(it));
-  Object.keys(groups).forEach(id=>{const hd=document.createElement('div');hd.className='grouphd';hd.textContent='PACK '+id+' · '+groups[id].length+' MODEL';wrap.appendChild(hd);const grid=document.createElement('div');grid.className='grid';groups[id].forEach(it=>{const card=document.createElement('button');card.type='button';card.className='mcard'+(state.sel&&state.sel.id===it.b.id&&state.sel.skin.name===it.s.name?' on':'');const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';card.appendChild(img);const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);card.addEventListener('click',()=>selectSkin(it.key,it.i));grid.appendChild(card)});wrap.appendChild(grid)});
+  Object.keys(groups).forEach(id=>{const hd=document.createElement('div');hd.className='grouphd';hd.textContent='PACK '+id+' · '+groups[id].length+' MODEL';wrap.appendChild(hd);const grid=document.createElement('div');grid.className='grid';groups[id].forEach(it=>{const card=document.createElement('button');card.type='button';const active=pickerMode==='swap'?state.swapSource:state.sel;card.className='mcard'+(active&&active.id===it.b.id&&active.skin.name===it.s.name?' on':'');const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';card.appendChild(img);const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);card.addEventListener('click',()=>pickerMode==='swap'?selectSwapSkin(it.key,it.i):selectSkin(it.key,it.i));grid.appendChild(card)});wrap.appendChild(grid)});
   fillThumbs(items);
 }
 async function fillThumbs(items){for(const it of items){const imgEl=document.querySelector('img[data-key="'+it.key+'"][data-i="'+it.i+'"]');if(!imgEl)continue;const ck=it.key+'|'+it.s.tex;if(thumbCache[ck]){imgEl.src=thumbCache[ck];continue}try{await initASTC();const B=await getBundle(it.key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+it.s.resOff,mip0=Math.ceil(it.s.tw/8)*Math.ceil(it.s.th/8)*16;let rgba=state.texCache[ck];if(!rgba){rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),it.s.tw,it.s.th),it.s.tw,it.s.th);state.texCache[ck]=rgba}const url=await thumbFor(it,rgba);thumbCache[ck]=url;imgEl.src=url}catch(e){console.warn(e);imgEl.style.background='#1a1424'}await new Promise(r=>setTimeout(r,0))}}
@@ -10185,7 +10212,7 @@ function choosePhoto(mode){if(!state.sel){toast('PILIH MODEL DULU');return}if(!s
 function duplicateLayer(){const l=state.editorLayers[state.activeLayer];if(!l)return;state.editorLayers.push({image:l.image,x:l.x+18,y:l.y+18,scale:l.scale,stretch:l.stretch});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DIGANDAKAN')}
 function deleteLayer(){if(state.activeLayer<0)return;state.editorLayers.splice(state.activeLayer,1);state.activeLayer=Math.min(state.activeLayer,state.editorLayers.length-1);markEditorDirty()}
 function moveLayer(direction){const l=state.editorLayers[state.activeLayer];if(!l)return;const step=18;if(direction==='left')l.x-=step;if(direction==='right')l.x+=step;if(direction==='up')l.y-=step;if(direction==='down')l.y+=step;markEditorDirty()}
-function applyTexture(){if(!state.sel||!state.editorReady){toast('PINDAHKAN TEXTURE DULU');return}renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();toast('TEXTURE DITERAPKAN KE MODEL')}
+function applyTexture(){if(!state.sel||!state.editorReady){toast('PINDAHKAN TEXTURE DULU');return}renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL')}
 function bindEditorCanvasDrag(){const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;cv.addEventListener('pointerdown',e=>{const l=state.editorLayers[state.activeLayer];if(!l)return;pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;cv.setPointerCapture(pointer);e.preventDefault()});cv.addEventListener('pointermove',e=>{if(pointer===null||e.pointerId!==pointer)return;const r=cv.getBoundingClientRect();const sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height);const l=state.editorLayers[state.activeLayer];if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault()});const end=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end)}
 
 function rgbaAt(res,srcCanvas){const cv=document.createElement('canvas');cv.width=cv.height=res;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,res,res);return g.getImageData(0,0,res,res).data}
@@ -10200,8 +10227,9 @@ async function doExport(version){
     const targetKey=state.sel.id+'_'+version,targetMeta=DATA.bundles[targetKey];
     if(!targetMeta)throw new Error('Bundle versi '+version+' tidak tersedia');
     const targetIndex=targetMeta.skins.findIndex(s=>s.name===state.sel.skin.name);
-    const skin=targetMeta.skins[targetIndex>=0?targetIndex:state.sel.skinIdx];
-    if(!skin||skin.tfmt!==51)throw new Error('Texture model ini tidak didukung');
+    if(targetIndex<0)throw new Error('Slot model tujuan tidak ditemukan pada versi '+version);
+    const skin=targetMeta.skins[targetIndex];
+    if(!skin||skin.tfmt!==51)throw new Error('Texture model tujuan ini tidak didukung');
     if(state.hasTextureEdits&&!state.textureApplied)throw new Error('Terapkan texture ke model terlebih dahulu');
     const B=await getBundle(targetKey);setProcessProgress(13,'MEMBACA BUNDLE');await tick();
     const srcCanvas=state.appliedCanvas||state.baseCanvas;if(!srcCanvas)throw new Error('Texture belum tersedia');
@@ -10237,7 +10265,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   updateUI();$('#empty').style.display='flex';
   initASTC().catch(e=>{console.error(e);toast('MODUL TEXTURE GAGAL DIMUAT')});
   $('#btnModel').addEventListener('click',()=>openModelSheet('select'));
-  $('#btnSwap').addEventListener('click',()=>openModelSheet('swap'));
+  $('#btnSwap').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}openModelSheet('swap')});
   $('#closeModel').addEventListener('click',()=>closeSheet('#sheetModel'));
   $('#btnTex').addEventListener('click',downloadTexture);
   $('#btnEditor').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}showEditorState();$('#sheetEdit').classList.add('on')});
