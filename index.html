@@ -10159,21 +10159,82 @@ async function selectSkin(key,skinIdx){
     toast('MODEL DIPILIH');
   }catch(e){console.error(e);toast('GAGAL MEMUAT MODEL: '+e.message)}
 }
+const meshLayoutCache=new WeakMap();
+function meshLayoutSignature(mesh){
+  if(!mesh||typeof mesh!=='object'||!Array.isArray(mesh.uvs)||!Array.isArray(mesh.idx)||!Array.isArray(mesh.subs))return'';
+  let sig=meshLayoutCache.get(mesh);
+  if(!sig){
+    // Require identical vertices, normals, UVs, triangle indices, and submesh
+    // ranges. A matching mesh name alone (or matching UVs alone) is not enough.
+    sig=JSON.stringify([mesh.verts,mesh.norms,mesh.uvs,mesh.idx,mesh.subs]);
+    meshLayoutCache.set(mesh,sig);
+  }
+  return sig;
+}
+function meshLayoutCompatible(a,b){
+  const sa=meshLayoutSignature(a),sb=meshLayoutSignature(b);
+  return !!sa&&sa===sb;
+}
+function submeshCount(mesh){return Array.isArray(mesh&&mesh.subs)?mesh.subs.length:0}
+function hasMeshPatchData(meta,meshName){
+  return !!(meta&&meta.meshes&&meta.meshes[meshName]&&meta.meshSwap&&meta.meshSwap.meshes&&
+    meta.meshSwap.meshes[meshName]&&meta.meshSwap.meshes[meshName].pid!==undefined);
+}
+function hasMeshRefs(meta,meshName){
+  return !!(meta&&meta.meshSwap&&Array.isArray(meta.meshSwap.refs)&&meta.meshSwap.refs.some(r=>r.mesh===meshName));
+}
+function canSwapSkin(sourceKey,sourceSkin){
+  if(!state.sel||!sourceSkin)return false;
+  const sourceMeta=DATA.bundles[sourceKey];
+  const targetOri=DATA.bundles[state.sel.id+'_ORI'];
+  const targetMax=DATA.bundles[state.sel.id+'_MAX'];
+  if(!sourceMeta||sourceMeta.ver!=='ORI'||!targetOri||!targetMax)return false;
+
+  const originalMesh=state.sel.skin&&state.sel.skin.mesh;
+  const candidateMesh=sourceSkin.mesh;
+  if(!originalMesh||!candidateMesh||candidateMesh===originalMesh)return false;
+
+  // Destination texture must be writable in both client variants.
+  const targetOriSkin=targetOri.skins.find(x=>x.name===state.sel.skin.name);
+  const targetMaxSkin=targetMax.skins.find(x=>x.name===state.sel.skin.name);
+  if(!targetOriSkin||!targetMaxSkin)return false;
+  if(sourceSkin.tfmt!==51||targetOriSkin.tfmt!==51||targetMaxSkin.tfmt!==51)return false;
+  if(sourceSkin.tw!==targetOriSkin.tw||sourceSkin.th!==targetOriSkin.th||
+     targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th)return false;
+
+  // The source's UV/index layout must match the exact mesh object available
+  // in both output bundles; matching a mesh name alone is not sufficient.
+  const sourceMesh=sourceMeta.meshes&&sourceMeta.meshes[candidateMesh];
+  const outputOriMesh=targetOri.meshes&&targetOri.meshes[candidateMesh];
+  const outputMaxMesh=targetMax.meshes&&targetMax.meshes[candidateMesh];
+  const baseOriMesh=targetOri.meshes&&targetOri.meshes[originalMesh];
+  const baseMaxMesh=targetMax.meshes&&targetMax.meshes[originalMesh];
+  if(!sourceMesh||!outputOriMesh||!outputMaxMesh||!baseOriMesh||!baseMaxMesh)return false;
+  if(!meshLayoutCompatible(sourceMesh,outputOriMesh)||!meshLayoutCompatible(sourceMesh,outputMaxMesh))return false;
+
+  // MeshRenderer material slots are tied to the destination prefab. Do not
+  // offer replacements with a different number of submeshes.
+  const slots=submeshCount(baseOriMesh);
+  if(!slots||slots!==submeshCount(baseMaxMesh)||submeshCount(outputOriMesh)!==slots||submeshCount(outputMaxMesh)!==slots)return false;
+
+  // There must be a patchable target reference and a real replacement PPtr
+  // in both bundles; otherwise the preview could change while export cannot.
+  return hasMeshRefs(targetOri,originalMesh)&&hasMeshRefs(targetMax,originalMesh)&&
+    hasMeshPatchData(targetOri,candidateMesh)&&hasMeshPatchData(targetMax,candidateMesh);
+}
+
 async function selectSwapSkin(key,skinIdx){
   if(!state.sel){toast('PILIH MODEL TUJUAN DULU');return}
+  const sourceMeta=DATA.bundles[key],skin=sourceMeta&&sourceMeta.skins[skinIdx];
+  if(!canSwapSkin(key,skin)){
+    toast('MODEL TIDAK KOMPATIBEL: UV / SUBMESH / FORMAT TEXTURE');
+    return;
+  }
   $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN DAN MODEL PENGGANTI');
   try{
     await initASTC();
-    const sourceMeta=DATA.bundles[key],skin=sourceMeta&&sourceMeta.skins[skinIdx];
     const targetOri=DATA.bundles[state.sel.id+'_ORI'];
-    const targetMax=DATA.bundles[state.sel.id+'_MAX'];
-    const meshName=skin&&skin.mesh;
-    const originalMesh=state.sel.skin.mesh;
-    const supportedForVersion=meta=>!!(meta&&meta.meshes&&meta.meshes[meshName]&&meta.meshSwap&&meta.meshSwap.meshes&&meta.meshSwap.meshes[meshName]&&Array.isArray(meta.meshSwap.refs)&&meta.meshSwap.refs.some(r=>r.mesh===originalMesh));
-    if(!sourceMeta||!skin||skin.tfmt!==51)throw new Error('Skin pengganti tidak didukung');
-    if(meshName===originalMesh)throw new Error('Pilih skin dengan model 3D yang berbeda dari model tujuan.');
-    if(!supportedForVersion(targetOri)||!supportedForVersion(targetMax))
-      throw new Error('Model 3D ini tidak tersedia di kedua versi bundle tujuan. Pilih model pengganti yang kompatibel.');
+    const meshName=skin.mesh;
     const B=await getBundle(key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));
     if(!resS)throw new Error('Data texture skin pengganti tidak ditemukan');
     const texKey=key+'|'+skin.tex;let rgba=state.texCache[texKey];
@@ -10181,11 +10242,11 @@ async function selectSwapSkin(key,skinIdx){
     state.swapSource={id:sourceMeta.id,key,skin,skinIdx,meshName};
     state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);
     state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.custom=false;
-    // The preview uses the replacement geometry from the destination bundle; export updates the matching MeshFilter PPtrs as well.
+    // This exact destination mesh PPtr is also what the export patches into ORI/MAX.
     setGeometry(targetOri.meshes[meshName]);
     applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
     if($('#sheetEdit').classList.contains('on'))showEditorState();
-    toast('MODEL 3D DAN SKIN PENGGANTI DIPASANG');
+    toast('MODEL DAN SKIN KOMPATIBEL DIPASANG');
   }catch(e){console.error(e);toast('GAGAL MEMUAT SKIN: '+e.message)}
 }
 function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#selName').textContent=state.sel?(state.sel.skin.name+(state.swapSource?' → '+state.swapSource.skin.name:'')):'—'}
@@ -10193,20 +10254,34 @@ function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#se
 function openModelSheet(mode){pickerMode=mode||'select';if(pickerMode==='swap'&&!state.sel){toast('PILIH MODEL DULU');return}$('#sheetModelTitle').textContent=pickerMode==='swap'?'GANTI SKIN':'PILIH MODEL';$('#sheetModel').classList.add('on');buildModelGrid()}
 function buildModelGrid(){
   const wrap=$('#modelGrid');wrap.innerHTML='';const items=[];
-  const destinationOri=pickerMode==='swap'&&state.sel?DATA.bundles[state.sel.id+'_ORI']:null;
-  const destinationMax=pickerMode==='swap'&&state.sel?DATA.bundles[state.sel.id+'_MAX']:null;
-  const originalMesh=state.sel&&state.sel.skin?state.sel.skin.mesh:'';
-  const canReplaceMesh=meshName=>{
-    if(!meshName||meshName===originalMesh)return false;
-    const hasVersion=meta=>!!(meta&&meta.meshes&&meta.meshes[meshName]&&meta.meshSwap&&meta.meshSwap.meshes&&meta.meshSwap.meshes[meshName]&&Array.isArray(meta.meshSwap.refs)&&meta.meshSwap.refs.some(r=>r.mesh===originalMesh));
-    return hasVersion(destinationOri)&&hasVersion(destinationMax);
-  };
-  Object.keys(DATA.bundles).forEach(key=>{const b=DATA.bundles[key];if(b.ver!=='ORI')return;b.skins.forEach((s,i)=>{if(s.tfmt!==51)return;if(pickerMode==='swap'&&!canReplaceMesh(s.mesh))return;items.push({key,b,s,i})})});
+  Object.keys(DATA.bundles).forEach(key=>{
+    const b=DATA.bundles[key];if(b.ver!=='ORI')return;
+    b.skins.forEach((skin,i)=>{
+      if(skin.tfmt!==51)return;
+      if(pickerMode==='swap'&&!canSwapSkin(key,skin))return;
+      items.push({key,b,s:skin,i});
+    });
+  });
   if(!items.length&&pickerMode==='swap'){
-    const empty=document.createElement('p');empty.className='empty';empty.textContent='TIDAK ADA MODEL PENGGANTI YANG KOMPATIBEL';wrap.appendChild(empty);return;
+    const empty=document.createElement('p');empty.className='empty';
+    empty.textContent='TIDAK ADA MODEL DENGAN UV, SUBMESH, DAN FORMAT TEXTURE YANG COCOK UNTUK MODEL INI';
+    wrap.appendChild(empty);return;
   }
   const groups={};items.forEach(it=>(groups[it.b.id]=groups[it.b.id]||[]).push(it));
-  Object.keys(groups).forEach(id=>{const hd=document.createElement('div');hd.className='grouphd';hd.textContent='PACK '+id+' · '+groups[id].length+' MODEL';wrap.appendChild(hd);const grid=document.createElement('div');grid.className='grid';groups[id].forEach(it=>{const card=document.createElement('button');card.type='button';const active=pickerMode==='swap'?state.swapSource:state.sel;card.className='mcard'+(active&&active.id===it.b.id&&active.skin.name===it.s.name?' on':'');const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';card.appendChild(img);const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);card.addEventListener('click',()=>pickerMode==='swap'?selectSwapSkin(it.key,it.i):selectSkin(it.key,it.i));grid.appendChild(card)});wrap.appendChild(grid)});
+  Object.keys(groups).forEach(id=>{
+    const hd=document.createElement('div');hd.className='grouphd';hd.textContent='PACK '+id+' · '+groups[id].length+' MODEL';wrap.appendChild(hd);
+    const grid=document.createElement('div');grid.className='grid';
+    groups[id].forEach(it=>{
+      const card=document.createElement('button');card.type='button';
+      const active=pickerMode==='swap'?state.swapSource:state.sel;
+      card.className='mcard'+(active&&active.id===it.b.id&&active.skin.name===it.s.name?' on':'');
+      const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';card.appendChild(img);
+      const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);
+      card.addEventListener('click',()=>pickerMode==='swap'?selectSwapSkin(it.key,it.i):selectSkin(it.key,it.i));
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
+  });
   fillThumbs(items);
 }
 async function fillThumbs(items){for(const it of items){const imgEl=document.querySelector('img[data-key="'+it.key+'"][data-i="'+it.i+'"]');if(!imgEl)continue;const ck=it.key+'|'+it.s.tex;if(thumbCache[ck]){imgEl.src=thumbCache[ck];continue}try{await initASTC();const B=await getBundle(it.key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+it.s.resOff,mip0=Math.ceil(it.s.tw/8)*Math.ceil(it.s.th/8)*16;let rgba=state.texCache[ck];if(!rgba){rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),it.s.tw,it.s.th),it.s.tw,it.s.th);state.texCache[ck]=rgba}const url=await thumbFor(it,rgba);thumbCache[ck]=url;imgEl.src=url}catch(e){console.warn(e);imgEl.style.background='#1a1424'}await new Promise(r=>setTimeout(r,0))}}
@@ -10256,6 +10331,13 @@ async function doExport(version){
     const meshPatches=[];
     if(state.swapSource){
       const wantedMesh=state.swapSource.meshName||state.swapSource.skin.mesh;
+      const sourceMeta=DATA.bundles[state.swapSource.key];
+      const sourceMesh=sourceMeta&&sourceMeta.meshes&&sourceMeta.meshes[wantedMesh];
+      const outputMesh=targetMeta.meshes&&targetMeta.meshes[wantedMesh];
+      const baseMesh=targetMeta.meshes&&targetMeta.meshes[skin.mesh];
+      if(!sourceMeta||state.swapSource.skin.tfmt!==51||skin.tw!==state.swapSource.skin.tw||skin.th!==state.swapSource.skin.th||
+         !meshLayoutCompatible(sourceMesh,outputMesh)||!baseMesh||submeshCount(outputMesh)!==submeshCount(baseMesh))
+        throw new Error('Skin/model tidak lolos validasi layout mesh untuk versi '+version+'. Pilih pengganti lain.');
       const meshMeta=targetMeta.meshSwap&&targetMeta.meshSwap.meshes&&targetMeta.meshSwap.meshes[wantedMesh];
       const allRefs=targetMeta.meshSwap&&Array.isArray(targetMeta.meshSwap.refs)?targetMeta.meshSwap.refs:[];
       // Replace only the MeshFilter references belonging to the chosen destination model.
