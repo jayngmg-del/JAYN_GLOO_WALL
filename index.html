@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090812">
+  <meta name="description" content="Gloo Wall texture studio">
+  <title>JAYN · GLOO WALL STUDIO</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/astc-loader.js"></script>
+  <script src="./vendor/astc-api.js"></script>
+  <script src="./vendor/three-and-engine.js"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="card">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <span class="brand-mark">J</span>
+          <div>
+            <p class="eyebrow">TEXTURE WORKSPACE</p>
+            <h1>GLOO WALL <span>STUDIO</span></h1>
+          </div>
+        </div>
+        <div class="status"><i></i><span id="appStatus">READY</span></div>
+      </header>
+
+      <div class="workspace">
+        <section class="stage-panel" aria-label="Preview model 3D">
+          <div class="stage-heading">
+            <div>
+              <p class="eyebrow">LIVE VIEWPORT</p>
+              <h2>3D PREVIEW</h2>
+            </div>
+            <span class="hint-pill">DRAG TO ROTATE</span>
+          </div>
+          <div class="stage" id="stage">
+            <canvas id="viewer" aria-label="3D model preview"></canvas>
+            <div class="empty" id="empty">
+              <span class="empty-icon">◇</span>
+              <strong>PILIH MODEL</strong>
+              <small>MODEL GLOO WALL AKAN MUNCUL DI SINI</small>
+            </div>
+            <div class="stage-tools">
+              <button class="chip" id="btnFront" type="button">DEPAN</button>
+              <button class="chip" id="btnRot" type="button">PUTAR OTOMATIS</button>
+            </div>
+          </div>
+          <div class="viewport-footer">
+            <span><i class="legend-dot"></i> INTERACTIVE MODEL</span>
+            <span>SCROLL / PINCH · ZOOM</span>
+          </div>
+        </section>
+
+        <aside class="controls-panel">
+          <div class="selection-card">
+            <p class="eyebrow">MODEL AKTIF</p>
+            <strong id="selName">Belum ada model</strong>
+            <span id="selPack">Pilih model untuk memulai</span>
+          </div>
+
+          <div class="action-stack">
+            <button class="btn btn-main" id="btnModel" type="button">
+              <span class="btn-icon">▦</span>
+              <span><b>PILIH MODEL</b><small>Pilih model Gloo Wall</small></span>
+              <span class="chevron">›</span>
+            </button>
+            <button class="btn" id="btnSwap" type="button">
+              <span class="btn-icon">⇄</span>
+              <span><b>GANTI SKIN</b><small>Ganti skin pada model aktif</small></span>
+              <span class="chevron">›</span>
+            </button>
+            <button class="btn" id="btnEditor" type="button">
+              <span class="btn-icon">✎</span>
+              <span><b>EDITOR TEXTURE</b><small>Atur foto dan tekstur model</small></span>
+              <span class="chevron">›</span>
+            </button>
+            <button class="btn btn-subtle" id="btnTex" type="button">
+              <span class="btn-icon">⇩</span>
+              <span><b>UNDUH TEXTURE ASLI</b><small>Simpan texture skin terpilih</small></span>
+              <span class="chevron">›</span>
+            </button>
+          </div>
+
+          <div class="export-card">
+            <div class="export-title">
+              <div>
+                <p class="eyebrow">FINAL OUTPUT</p>
+                <h2>PROSES BUNDLE</h2>
+              </div>
+              <span class="secure-mark">ZIP</span>
+            </div>
+            <p class="export-note">Pilih versi Free Fire saat tombol proses ditekan. File hasil akan diunduh otomatis.</p>
+            <button class="btn btn-process" id="btnExport" type="button" disabled>
+              <span class="process-label" id="processLabel">PROSES</span>
+              <small id="processHint">ZIP · UKURAN FILE TETAP</small>
+            </button>
+            <p class="footnote">Pastikan texture sudah diterapkan ke model sebelum ekspor.</p>
+          </div>
+        </aside>
+      </div>
+      <footer class="card-footer"><span>JAYN GLOO WALL STUDIO</span><span>3D · TEXTURE · EXPORT</span></footer>
+    </section>
+  </main>
+
+  <!-- Model / skin picker -->
+  <section class="sheet" id="sheetModel" aria-hidden="true">
+    <div class="sheet-in">
+      <header class="sheet-hd">
+        <div><p class="eyebrow">LIBRARY</p><h2 id="sheetModelTitle">PILIH MODEL</h2></div>
+        <button class="close-btn" id="closeModel" type="button" aria-label="Tutup">✕</button>
+      </header>
+      <div class="sheet-bd"><div id="modelGrid"></div></div>
+    </div>
+  </section>
+
+  <!-- Texture editor -->
+  <section class="sheet" id="sheetEdit" aria-hidden="true">
+    <div class="sheet-in editor-sheet">
+      <header class="sheet-hd">
+        <div><p class="eyebrow">TEXTURE WORKSPACE</p><h2>EDITOR TEXTURE</h2></div>
+        <button class="close-btn" id="closeEdit" type="button" aria-label="Tutup">✕</button>
+      </header>
+      <div class="sheet-bd editor-bd">
+        <section class="transfer-panel" id="transferPanel">
+          <div class="editor-section-title">
+            <div><p class="eyebrow">SOURCE TEXTURE</p><h3>TEXTURE GLOO WALL TERPILIH</h3></div>
+            <span class="mini-tag">ORIGINAL</span>
+          </div>
+          <div class="source-preview texture-frame">
+            <canvas id="sourceTexturePreview" width="512" height="512"></canvas>
+            <div class="preview-placeholder" id="sourcePlaceholder">PILIH MODEL TERLEBIH DAHULU</div>
+          </div>
+          <button class="btn btn-main transfer-btn" id="btnTransfer" type="button">
+            <span class="btn-icon">⇢</span><span><b>PINDAHKAN TEXTURE KE EDITOR TEXTURE</b><small>Mulai mengedit texture model ini</small></span><span class="chevron">›</span>
+          </button>
+        </section>
+
+        <section class="editor-workspace" id="editorWorkspace" hidden>
+          <div class="editor-preview-col">
+            <div class="editor-section-title">
+              <div><p class="eyebrow">LIVE TEXTURE</p><h3>PREVIEW EDITOR</h3></div>
+              <span class="mini-tag" id="layerCount">0 FOTO</span>
+            </div>
+            <div class="texture-frame editor-frame">
+              <canvas id="editorCanvas" width="512" height="512" aria-label="Preview hasil edit texture"></canvas>
+            </div>
+            <p class="canvas-hint">Geser foto langsung pada preview atau gunakan tombol arah.</p>
+            <div class="layer-panel">
+              <div class="editor-section-title compact-title">
+                <div><p class="eyebrow">PHOTO LAYERS</p><h3>PILIH FOTO YANG DIATUR</h3></div>
+                <button class="text-btn" id="btnDeleteLayer" type="button" disabled>HAPUS</button>
+              </div>
+              <div class="layer-list" id="layerList"><p class="empty-layers">Belum ada foto tambahan.</p></div>
+            </div>
+          </div>
+
+          <div class="editor-tools-col">
+            <div class="tool-group">
+              <p class="tool-heading">FOTO</p>
+              <div class="tool-grid three-tools">
+                <button class="tool-btn" id="btnPickPhoto" type="button"><span>▧</span>PILIH FOTO</button>
+                <button class="tool-btn" id="btnAddPhoto" type="button"><span>＋</span>TAMBAH FOTO</button>
+                <button class="tool-btn" id="btnDuplicate" type="button" disabled><span>▣</span>GANDAKAN FOTO</button>
+              </div>
+            </div>
+
+            <div class="tool-group" id="photoControls">
+              <p class="tool-heading">ATUR FOTO AKTIF</p>
+              <div class="slider-control">
+                <label for="photoZoom"><span>ZOOM FOTO</span><b id="photoZoomValue">100%</b></label>
+                <input type="range" id="photoZoom" min="20" max="300" step="5" value="100" disabled>
+              </div>
+              <button class="tool-btn full-tool" id="btnShrink" type="button" disabled>− &nbsp; PERKECIL FOTO</button>
+              <div class="slider-control">
+                <label for="photoStretch"><span>REGANGKAN FOTO</span><b id="photoStretchValue">100%</b></label>
+                <input type="range" id="photoStretch" min="30" max="250" step="5" value="100" disabled>
+              </div>
+              <div class="move-control">
+                <div class="move-title"><span>GESER FOTO</span><small>KIRI · KANAN · ATAS · BAWAH</small></div>
+                <div class="move-pad">
+                  <button type="button" data-move="up" aria-label="Geser atas" disabled>↑</button>
+                  <button type="button" data-move="left" aria-label="Geser kiri" disabled>←</button>
+                  <button type="button" data-move="down" aria-label="Geser bawah" disabled>↓</button>
+                  <button type="button" data-move="right" aria-label="Geser kanan" disabled>→</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="apply-panel">
+              <p class="eyebrow">APPLY TO MODEL</p>
+              <p>Perubahan di atas akan diterapkan pada preview 3D setelah tombol ini ditekan.</p>
+              <button class="btn btn-process apply-btn" id="btnApplyTexture" type="button">TERAPKAN TEXTURE KE MODEL</button>
+              <span class="apply-status" id="applyStatus">TEXTURE BELUM DIUBAH</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- Version selection before export -->
+  <section class="sheet" id="sheetVersion" aria-hidden="true">
+    <div class="sheet-in version-sheet">
+      <header class="sheet-hd">
+        <div><p class="eyebrow">EXPORT TARGET</p><h2>PILIH VERSI FREE FIRE</h2></div>
+        <button class="close-btn" id="closeVersion" type="button" aria-label="Tutup">✕</button>
+      </header>
+      <div class="version-options">
+        <button class="version-choice" data-version="ORI" type="button"><span class="version-icon">FF</span><span><b>FF ORI</b><small>Free Fire Original</small></span><i>›</i></button>
+        <button class="version-choice" data-version="MAX" type="button"><span class="version-icon max-icon">MAX</span><span><b>FF MAX</b><small>Free Fire MAX</small></span><i>›</i></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="filePhoto" accept="image/*" hidden>
+</body>
+</html>
