@@ -10150,6 +10150,7 @@ async function selectSkin(key,skinIdx){
   try{
     await initASTC();
     const B=await getBundle(key),meta=DATA.bundles[key],skin=meta.skins[skinIdx];
+    if(!textureSlotUnique(meta,skin))throw new Error('Slot texture ini dipakai bersama skin lain dan tidak bisa dipilih sebagai tujuan secara terpisah');
     const texKey=key+'|'+skin.tex;
     let rgba=state.texCache[texKey];
     if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture tidak ditemukan');const off=resS[0]+skin.resOff;const mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
@@ -10188,80 +10189,113 @@ function meshBelongsToSingleSkin(meta,meshName,skinName){
   const owners=meta.skins.filter(item=>item.mesh===meshName);
   return owners.length===1&&owners[0].name===skinName;
 }
-function canSwapSkin(sourceKey,sourceSkin){
-  if(!state.sel||!sourceSkin)return false;
+function textureSlotUnique(meta,skin){
+  if(!meta||!skin||!Array.isArray(meta.skins))return false;
+  return !meta.skins.some(other=>other!==skin&&(
+    other.resOff===skin.resOff||
+    (other.fields&&skin.fields&&other.fields.w===skin.fields.w&&
+     other.fields.h===skin.fields.h&&other.fields.cs===skin.fields.cs&&
+     other.fields.mip===skin.fields.mip)
+  ));
+}
+function textureUvCompatible(a,b){
+  if(!a||!b||!Array.isArray(a.uvs)||!Array.isArray(b.uvs)||
+     !Array.isArray(a.subs)||!Array.isArray(b.subs))return false;
+  // A texture can be copied without changing MeshFilter references only when
+  // the UV coordinates and material-slot structure are the same.
+  return a.uvs.length===b.uvs.length&&
+    JSON.stringify(a.uvs)===JSON.stringify(b.uvs)&&
+    submeshCount(a)===submeshCount(b);
+}
+function getSwapPlan(sourceKey,sourceSkin){
+  if(!state.sel||!sourceSkin)return null;
   const sourceMeta=DATA.bundles[sourceKey];
   const targetOri=DATA.bundles[state.sel.id+'_ORI'];
   const targetMax=DATA.bundles[state.sel.id+'_MAX'];
-  if(!sourceMeta||sourceMeta.ver!=='ORI'||!targetOri||!targetMax)return false;
+  if(!sourceMeta||sourceMeta.ver!=='ORI'||!targetOri||!targetMax)return null;
 
   const originalMesh=state.sel.skin&&state.sel.skin.mesh;
   const candidateMesh=sourceSkin.mesh;
-  if(!originalMesh||!candidateMesh||candidateMesh===originalMesh)return false;
+  if(!originalMesh||!candidateMesh)return null;
 
-  // Destination texture must be writable in both client variants.
+  // Only byte-compatible ASTC payloads can be copied directly into a target
+  // slot. This keeps the original 10-mip layout and avoids black textures.
   const targetOriSkin=targetOri.skins.find(x=>x.name===state.sel.skin.name);
   const targetMaxSkin=targetMax.skins.find(x=>x.name===state.sel.skin.name);
-  if(!targetOriSkin||!targetMaxSkin)return false;
-  if(sourceSkin.tfmt!==51||targetOriSkin.tfmt!==51||targetMaxSkin.tfmt!==51)return false;
+  if(!targetOriSkin||!targetMaxSkin||!textureSlotUnique(targetOri,targetOriSkin)||!textureSlotUnique(targetMax,targetMaxSkin))return null;
+  if(sourceSkin.tfmt!==51||targetOriSkin.tfmt!==51||targetMaxSkin.tfmt!==51)return null;
   if(sourceSkin.tw!==targetOriSkin.tw||sourceSkin.th!==targetOriSkin.th||
-     targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th)return false;
+     targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th||
+     sourceSkin.tmips!==targetOriSkin.tmips||targetOriSkin.tmips!==targetMaxSkin.tmips||
+     sourceSkin.resSize!==targetOriSkin.resSize||targetOriSkin.resSize!==targetMaxSkin.resSize)return null;
 
-  // The metadata groups MeshFilter references by mesh name, not by prefab/skin.
-  // A shared mesh would therefore replace several Gloo Wall variants at once.
-  // Only expose swaps when this destination mesh belongs to exactly one skin
-  // in both ORI and MAX metadata; ambiguous/shared meshes are deliberately blocked.
-  if(!meshBelongsToSingleSkin(targetOri,originalMesh,targetOriSkin.name)||
-     !meshBelongsToSingleSkin(targetMax,originalMesh,targetMaxSkin.name))return false;
-
-  // The source's UV/index layout must match the exact mesh object available
-  // in both output bundles; matching a mesh name alone is not sufficient.
   const sourceMesh=sourceMeta.meshes&&sourceMeta.meshes[candidateMesh];
-  const outputOriMesh=targetOri.meshes&&targetOri.meshes[candidateMesh];
-  const outputMaxMesh=targetMax.meshes&&targetMax.meshes[candidateMesh];
   const baseOriMesh=targetOri.meshes&&targetOri.meshes[originalMesh];
   const baseMaxMesh=targetMax.meshes&&targetMax.meshes[originalMesh];
-  if(!sourceMesh||!outputOriMesh||!outputMaxMesh||!baseOriMesh||!baseMaxMesh)return false;
-  if(!meshLayoutCompatible(sourceMesh,outputOriMesh)||!meshLayoutCompatible(sourceMesh,outputMaxMesh))return false;
+  if(!sourceMesh||!baseOriMesh||!baseMaxMesh)return null;
 
-  // MeshRenderer material slots are tied to the destination prefab. Do not
-  // offer replacements with a different number of submeshes.
-  const slots=submeshCount(baseOriMesh);
-  if(!slots||slots!==submeshCount(baseMaxMesh)||submeshCount(outputOriMesh)!==slots||submeshCount(outputMaxMesh)!==slots)return false;
+  // Prefer a real geometry replacement when the source mesh already exists
+  // in both destination bundles and the target mesh belongs to one skin only.
+  // That keeps the operation isolated to the chosen model.
+  const outputOriMesh=targetOri.meshes&&targetOri.meshes[candidateMesh];
+  const outputMaxMesh=targetMax.meshes&&targetMax.meshes[candidateMesh];
+  const uniqueTarget=meshBelongsToSingleSkin(targetOri,originalMesh,targetOriSkin.name)&&
+    meshBelongsToSingleSkin(targetMax,originalMesh,targetMaxSkin.name);
+  if(candidateMesh!==originalMesh&&uniqueTarget&&outputOriMesh&&outputMaxMesh&&
+     meshLayoutCompatible(sourceMesh,outputOriMesh)&&meshLayoutCompatible(sourceMesh,outputMaxMesh)&&
+     submeshCount(outputOriMesh)===submeshCount(baseOriMesh)&&
+     submeshCount(outputMaxMesh)===submeshCount(baseMaxMesh)&&
+     hasMeshRefs(targetOri,originalMesh)&&hasMeshRefs(targetMax,originalMesh)&&
+     hasMeshPatchData(targetOri,candidateMesh)&&hasMeshPatchData(targetMax,candidateMesh)){
+    return {mode:'geometry',targetMesh:candidateMesh,uvCompatible:true};
+  }
 
-  // There must be a patchable target reference and a real replacement PPtr
-  // in both bundles; otherwise the preview could change while export cannot.
-  return hasMeshRefs(targetOri,originalMesh)&&hasMeshRefs(targetMax,originalMesh)&&
-    hasMeshPatchData(targetOri,candidateMesh)&&hasMeshPatchData(targetMax,candidateMesh);
+  // Fallback: all same-format, same-size skins remain selectable. We copy the
+  // compressed ASTC texture into only the selected destination texture slot
+  // and keep its current mesh references untouched. A different UV layout can
+  // change how the artwork sits on the model, but cannot alter sibling skins.
+  return {
+    mode:'texture',
+    targetMesh:originalMesh,
+    uvCompatible:textureUvCompatible(sourceMesh,baseOriMesh)&&textureUvCompatible(sourceMesh,baseMaxMesh)
+  };
 }
+function canSwapSkin(sourceKey,sourceSkin){return !!getSwapPlan(sourceKey,sourceSkin)}
 
 async function selectSwapSkin(key,skinIdx){
   if(!state.sel){toast('PILIH MODEL TUJUAN DULU');return}
   const sourceMeta=DATA.bundles[key],skin=sourceMeta&&sourceMeta.skins[skinIdx];
-  if(!canSwapSkin(key,skin)){
-    toast('MODEL TIDAK KOMPATIBEL: MESH BERSAMA / UV / SUBMESH / FORMAT');
+  const plan=getSwapPlan(key,skin);
+  if(!plan){
+    toast('TEXTURE / UV / MIP TIDAK COCOK UNTUK SLOT INI');
     return;
   }
-  $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN DAN MODEL PENGGANTI');
+  $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN PENGGANTI');
   try{
     await initASTC();
     const targetOri=DATA.bundles[state.sel.id+'_ORI'];
-    const meshName=skin.mesh;
     const B=await getBundle(key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));
     if(!resS)throw new Error('Data texture skin pengganti tidak ditemukan');
     const texKey=key+'|'+skin.tex;let rgba=state.texCache[texKey];
-    if(!rgba){const off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
-    state.swapSource={id:sourceMeta.id,key,skin,skinIdx,meshName};
+    if(!rgba){
+      const off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;
+      if(!Number.isSafeInteger(off)||off<0||off+mip0>B.stream.length)throw new Error('Lokasi texture sumber tidak valid');
+      rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);
+      state.texCache[texKey]=rgba;
+    }
+    state.swapSource={id:sourceMeta.id,key,skin,skinIdx,meshName:skin.mesh,mode:plan.mode,targetMesh:plan.targetMesh};
     state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);
     state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.textureEdited=false;state.custom=false;
-    // This exact destination mesh PPtr is also what the export patches into ORI/MAX.
-    setGeometry(targetOri.meshes[meshName]);
+    // Texture-only keeps the selected destination geometry. Geometry mode is
+    // used only when the target has an exclusive, patchable MeshFilter group.
+    setGeometry(targetOri.meshes[plan.targetMesh]);
     applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
     if($('#sheetEdit').classList.contains('on'))showEditorState();
-    toast('MODEL DAN SKIN KOMPATIBEL DIPASANG');
+    toast(plan.mode==='geometry'?'MODEL DAN TEXTURE PENGGANTI DIPASANG':(plan.uvCompatible?'TEXTURE PENGGANTI DIPASANG · MODEL ASLI DIPERTAHANKAN':'TEXTURE DIPASANG · POLA MUNGKIN BERGESER PADA UV MODEL TUJUAN'));
   }catch(e){console.error(e);toast('GAGAL MEMUAT SKIN: '+e.message)}
 }
-function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#selName').textContent=state.sel?(state.sel.skin.name+(state.swapSource?' → '+state.swapSource.skin.name:'')):'—'}
+
+function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;const mode=state.swapSource?(state.swapSource.mode==='geometry'?' · MODEL + TEXTURE':' · TEXTURE SAJA'):'';$('#selName').textContent=state.sel?(state.sel.skin.name+(state.swapSource?' → '+state.swapSource.skin.name+mode:'')):'—'}
 
 function openModelSheet(mode){pickerMode=mode||'select';if(pickerMode==='swap'&&!state.sel){toast('PILIH MODEL DULU');return}$('#sheetModelTitle').textContent=pickerMode==='swap'?'GANTI SKIN':'PILIH MODEL';$('#sheetModel').classList.add('on');buildModelGrid()}
 function buildModelGrid(){
@@ -10270,13 +10304,14 @@ function buildModelGrid(){
     const b=DATA.bundles[key];if(b.ver!=='ORI')return;
     b.skins.forEach((skin,i)=>{
       if(skin.tfmt!==51)return;
+      if(pickerMode==='select'&&!textureSlotUnique(b,skin))return;
       if(pickerMode==='swap'&&!canSwapSkin(key,skin))return;
       items.push({key,b,s:skin,i});
     });
   });
   if(!items.length&&pickerMode==='swap'){
     const empty=document.createElement('p');empty.className='empty';
-    empty.textContent='TIDAK ADA PENGGANTI YANG AMAN. MESH YANG DIPAKAI BERSAMA, UV, SUBMESH, ATAU FORMAT TEXTURE TIDAK COCOK.';
+    empty.textContent='BELUM ADA SKIN DENGAN FORMAT ASTC DAN UV YANG COCOK UNTUK SLOT TUJUAN INI.';
     wrap.appendChild(empty);return;
   }
   const groups={};items.forEach(it=>(groups[it.b.id]=groups[it.b.id]||[]).push(it));
@@ -10361,10 +10396,11 @@ async function doExport(version){
     if(targetIndex<0)throw new Error('Slot model tujuan tidak ditemukan pada versi '+version);
     const skin=targetMeta.skins[targetIndex];
     if(!skin||skin.tfmt!==51)throw new Error('Texture model tujuan ini tidak didukung');
+    if(!textureSlotUnique(targetMeta,skin))throw new Error('Slot texture ini dipakai bersama skin lain; ekspor dihentikan agar skin lain tidak ikut berubah.');
     if(state.hasTextureEdits&&!state.textureApplied)throw new Error('Terapkan texture ke model terlebih dahulu');
     const B=await getBundle(targetKey);setProcessProgress(13,'MEMBACA BUNDLE');await tick();
     const meshPatches=[];
-    if(state.swapSource){
+    if(state.swapSource&&state.swapSource.mode==='geometry'){
       const wantedMesh=state.swapSource.meshName||state.swapSource.skin.mesh;
       const sourceMeta=DATA.bundles[state.swapSource.key];
       const sourceMesh=sourceMeta&&sourceMeta.meshes&&sourceMeta.meshes[wantedMesh];
@@ -10372,16 +10408,14 @@ async function doExport(version){
       const baseMesh=targetMeta.meshes&&targetMeta.meshes[skin.mesh];
       if(!sourceMeta||state.swapSource.skin.tfmt!==51||skin.tw!==state.swapSource.skin.tw||skin.th!==state.swapSource.skin.th||
          !meshLayoutCompatible(sourceMesh,outputMesh)||!baseMesh||submeshCount(outputMesh)!==submeshCount(baseMesh))
-        throw new Error('Skin/model tidak lolos validasi layout mesh untuk versi '+version+'. Pilih pengganti lain.');
+        throw new Error('Model pengganti tidak cocok dengan struktur bundle '+version);
+      if(!meshBelongsToSingleSkin(targetMeta,skin.mesh,skin.name))
+        throw new Error('Mesh tujuan digunakan bersama; penggantian geometri dihentikan untuk melindungi skin lain.');
       const meshMeta=targetMeta.meshSwap&&targetMeta.meshSwap.meshes&&targetMeta.meshSwap.meshes[wantedMesh];
       const allRefs=targetMeta.meshSwap&&Array.isArray(targetMeta.meshSwap.refs)?targetMeta.meshSwap.refs:[];
-      // Never patch a mesh shared by two or more skin entries: the current
-      // metadata records MeshFilter PPtrs by mesh name, not prefab ownership.
-      if(!meshBelongsToSingleSkin(targetMeta,skin.mesh,skin.name))
-        throw new Error('Mesh model tujuan dipakai beberapa skin. Penggantian model diblokir agar skin lain tidak ikut berubah.');
       const refs=allRefs.filter(r=>r.mesh===skin.mesh);
       if(wantedMesh===skin.mesh||!targetMeta.meshes[wantedMesh]||!meshMeta||!refs.length)
-        throw new Error('Model 3D pengganti tidak tersedia untuk bundle '+version+'. Tidak ada perubahan texture-only yang akan diekspor.');
+        throw new Error('Referensi model pengganti tidak tersedia di bundle '+version);
       const view=new DataView(B.stream.buffer,B.stream.byteOffset,B.stream.byteLength);
       for(const ref of refs){
         const off=Number(ref.off);
