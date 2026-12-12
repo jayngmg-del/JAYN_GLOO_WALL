@@ -10056,7 +10056,7 @@ const state = {
   sel:null, swapSource:null, custom:false, autoRot:false, texCache:{},
   origRGBA:null, baseCanvas:null, appliedCanvas:null,
   editorReady:false, editorLayers:[], activeLayer:-1,
-  textureApplied:true, hasTextureEdits:false, exportBusy:false
+  textureApplied:true, hasTextureEdits:false, textureEdited:false, exportBusy:false
 };
 const bundleCache = new Map();
 let astcCtx = null, astcReady = false, astcPromise = null;
@@ -10153,7 +10153,7 @@ async function selectSkin(key,skinIdx){
     const texKey=key+'|'+skin.tex;
     let rgba=state.texCache[texKey];
     if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture tidak ditemukan');const off=resS[0]+skin.resOff;const mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
-    state.sel={id:meta.id,key,skin,skinIdx,name:skin.name};state.swapSource=null;state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;state.custom=false;
+    state.sel={id:meta.id,key,skin,skinIdx,name:skin.name};state.swapSource=null;state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;state.textureEdited=false;state.custom=false;
     $('#empty').style.display='none';setGeometry(meta.meshes[skin.mesh]);applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
     if($('#sheetEdit').classList.contains('on'))showEditorState();
     toast('MODEL DIPILIH');
@@ -10183,6 +10183,11 @@ function hasMeshPatchData(meta,meshName){
 function hasMeshRefs(meta,meshName){
   return !!(meta&&meta.meshSwap&&Array.isArray(meta.meshSwap.refs)&&meta.meshSwap.refs.some(r=>r.mesh===meshName));
 }
+function meshBelongsToSingleSkin(meta,meshName,skinName){
+  if(!meta||!Array.isArray(meta.skins))return false;
+  const owners=meta.skins.filter(item=>item.mesh===meshName);
+  return owners.length===1&&owners[0].name===skinName;
+}
 function canSwapSkin(sourceKey,sourceSkin){
   if(!state.sel||!sourceSkin)return false;
   const sourceMeta=DATA.bundles[sourceKey];
@@ -10201,6 +10206,13 @@ function canSwapSkin(sourceKey,sourceSkin){
   if(sourceSkin.tfmt!==51||targetOriSkin.tfmt!==51||targetMaxSkin.tfmt!==51)return false;
   if(sourceSkin.tw!==targetOriSkin.tw||sourceSkin.th!==targetOriSkin.th||
      targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th)return false;
+
+  // The metadata groups MeshFilter references by mesh name, not by prefab/skin.
+  // A shared mesh would therefore replace several Gloo Wall variants at once.
+  // Only expose swaps when this destination mesh belongs to exactly one skin
+  // in both ORI and MAX metadata; ambiguous/shared meshes are deliberately blocked.
+  if(!meshBelongsToSingleSkin(targetOri,originalMesh,targetOriSkin.name)||
+     !meshBelongsToSingleSkin(targetMax,originalMesh,targetMaxSkin.name))return false;
 
   // The source's UV/index layout must match the exact mesh object available
   // in both output bundles; matching a mesh name alone is not sufficient.
@@ -10227,7 +10239,7 @@ async function selectSwapSkin(key,skinIdx){
   if(!state.sel){toast('PILIH MODEL TUJUAN DULU');return}
   const sourceMeta=DATA.bundles[key],skin=sourceMeta&&sourceMeta.skins[skinIdx];
   if(!canSwapSkin(key,skin)){
-    toast('MODEL TIDAK KOMPATIBEL: UV / SUBMESH / FORMAT TEXTURE');
+    toast('MODEL TIDAK KOMPATIBEL: MESH BERSAMA / UV / SUBMESH / FORMAT');
     return;
   }
   $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN DAN MODEL PENGGANTI');
@@ -10241,7 +10253,7 @@ async function selectSwapSkin(key,skinIdx){
     if(!rgba){const off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
     state.swapSource={id:sourceMeta.id,key,skin,skinIdx,meshName};
     state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);
-    state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.custom=false;
+    state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.textureEdited=false;state.custom=false;
     // This exact destination mesh PPtr is also what the export patches into ORI/MAX.
     setGeometry(targetOri.meshes[meshName]);
     applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
@@ -10264,7 +10276,7 @@ function buildModelGrid(){
   });
   if(!items.length&&pickerMode==='swap'){
     const empty=document.createElement('p');empty.className='empty';
-    empty.textContent='TIDAK ADA MODEL DENGAN UV, SUBMESH, DAN FORMAT TEXTURE YANG COCOK UNTUK MODEL INI';
+    empty.textContent='TIDAK ADA PENGGANTI YANG AMAN. MESH YANG DIPAKAI BERSAMA, UV, SUBMESH, ATAU FORMAT TEXTURE TIDAK COCOK.';
     wrap.appendChild(empty);return;
   }
   const groups={};items.forEach(it=>(groups[it.b.id]=groups[it.b.id]||[]).push(it));
@@ -10298,7 +10310,7 @@ function drawSourcePreview(){const cv=$('#sourcePreview'),c=cv.getContext('2d');
 function transferTexture(){if(!state.sel){toast('PILIH MODEL DULU');return}state.editorReady=true;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;showEditorState();toast('TEXTURE DIPINDAHKAN')}
 function layerRect(layer){const img=layer.image,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,fit=Math.max(512/w,512/h),dw=w*fit*layer.scale*layer.stretch,dh=h*fit*layer.scale;return{x:256+layer.x-dw/2,y:256+layer.y-dh/2,w:dw,h:dh}}
 function renderEditor(){if(!state.editorReady||!state.baseCanvas)return;const cv=$('#editorCanvas');if(!editorCtx)editorCtx=cv.getContext('2d');editorCtx.clearRect(0,0,512,512);editorCtx.drawImage(state.baseCanvas,0,0,512,512);state.editorLayers.forEach(layer=>{const r=layerRect(layer);editorCtx.drawImage(layer.image,r.x,r.y,r.w,r.h)});updateLayerControls()}
-function markEditorDirty(){state.textureApplied=false;state.hasTextureEdits=true;$('#applyStatus').textContent='PERUBAHAN BELUM DITERAPKAN';renderEditor()}
+function markEditorDirty(){state.textureApplied=false;state.hasTextureEdits=true;state.textureEdited=true;$('#applyStatus').textContent='PERUBAHAN BELUM DITERAPKAN';renderEditor()}
 function updateLayerControls(){const list=$('#layerList');list.innerHTML='';state.editorLayers.forEach((layer,i)=>{const b=document.createElement('button');b.type='button';b.className='layer-chip'+(i===state.activeLayer?' on':'');b.textContent='FOTO '+(i+1);b.onclick=()=>{state.activeLayer=i;updateLayerControls()};list.appendChild(b)});if(!state.editorLayers.length){const span=document.createElement('span');span.className='badge';span.textContent='BELUM ADA FOTO';list.appendChild(span)}const layer=state.editorLayers[state.activeLayer];const controls=['#photoZoom','#photoStretch','#btnDuplicate','#btnDeleteLayer'];controls.forEach(s=>$(s).disabled=!layer);document.querySelectorAll('[data-move]').forEach(b=>b.disabled=!layer);if(layer){$('#photoZoom').value=Math.round(layer.scale*100);$('#photoStretch').value=Math.round(layer.stretch*100);$('#zoomValue').textContent=Math.round(layer.scale*100)+'%';$('#stretchValue').textContent=Math.round(layer.stretch*100)+'%'}}
 function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
 function loadPhoto(file,mode){if(!file||!file.type.startsWith('image/')){toast('PILIH FILE FOTO');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);const active=state.editorLayers[state.activeLayer];if(mode==='replace'&&active){active.image=img;active.x=0;active.y=0;active.scale=1;active.stretch=1;markEditorDirty();toast('FOTO DIGANTI')}else addLayer(img,state.editorLayers.length===0?1:.48)};img.onerror=()=>{URL.revokeObjectURL(url);toast('FOTO TIDAK DAPAT DIBUKA')};img.src=url}
@@ -10309,7 +10321,30 @@ function moveLayer(direction){const l=state.editorLayers[state.activeLayer];if(!
 function applyTexture(){if(!state.sel||!state.editorReady){toast('PINDAHKAN TEXTURE DULU');return}renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL')}
 function bindEditorCanvasDrag(){const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;cv.addEventListener('pointerdown',e=>{const l=state.editorLayers[state.activeLayer];if(!l)return;pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;cv.setPointerCapture(pointer);e.preventDefault()});cv.addEventListener('pointermove',e=>{if(pointer===null||e.pointerId!==pointer)return;const r=cv.getBoundingClientRect();const sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height);const l=state.editorLayers[state.activeLayer];if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault()});const end=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end)}
 
-function rgbaAt(res,srcCanvas){const cv=document.createElement('canvas');cv.width=cv.height=res;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,res,res);return g.getImageData(0,0,res,res).data}
+function rgbaAt(w,h,srcCanvas){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,w,h);return g.getImageData(0,0,w,h).data}
+function astcMipBytes(w,h){return Math.ceil(w/8)*Math.ceil(h/8)*16}
+async function encodeAstcMipChain(sourceCanvas,width,height,capacity){
+  let w=width,h=height,current=document.createElement('canvas');
+  current.width=w;current.height=h;
+  let ctx=current.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(sourceCanvas,0,0,w,h);
+  const levels=[];let total=0;
+  for(let level=0;level<16;level++){
+    const rgba=flipRows(rgbaAt(w,h,current),w,h);
+    const encoded=await astcEncode(rgba,w,h);
+    const expected=astcMipBytes(w,h);
+    if(encoded.length!==expected)throw new Error('Ukuran mip ASTC tidak valid pada '+w+'x'+h);
+    levels.push(encoded);total+=encoded.length;
+    if(w===1&&h===1)break;
+    const nw=Math.max(1,Math.floor(w/2)),nh=Math.max(1,Math.floor(h/2));
+    const next=document.createElement('canvas');next.width=nw;next.height=nh;
+    const nc=next.getContext('2d');nc.imageSmoothingEnabled=true;nc.imageSmoothingQuality='high';nc.drawImage(current,0,0,nw,nh);
+    current=next;w=nw;h=nh;
+  }
+  if(total>capacity)throw new Error('Mip ASTC ('+total+' byte) melebihi ruang texture ('+capacity+' byte)');
+  const packed=new Uint8Array(capacity);let offset=0;
+  for(const level of levels){packed.set(level,offset);offset+=level.length}
+  return {data:packed,byteLength:total,mipCount:levels.length};
+}
 function u32le(v){return new Uint8Array([v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255])}
 function u64le(v){let n=BigInt.asUintN(64,BigInt(v));const out=new Uint8Array(8);for(let i=0;i<8;i++){out[i]=Number(n&255n);n>>=8n}return out}
 function setProcessProgress(percent,label){$('#procMain').textContent=percent+'%';$('#procSub').textContent=label||'MEMPROSES';$('#procFill').style.width=percent+'%'}
@@ -10340,8 +10375,10 @@ async function doExport(version){
         throw new Error('Skin/model tidak lolos validasi layout mesh untuk versi '+version+'. Pilih pengganti lain.');
       const meshMeta=targetMeta.meshSwap&&targetMeta.meshSwap.meshes&&targetMeta.meshSwap.meshes[wantedMesh];
       const allRefs=targetMeta.meshSwap&&Array.isArray(targetMeta.meshSwap.refs)?targetMeta.meshSwap.refs:[];
-      // Replace only the MeshFilter references belonging to the chosen destination model.
-      // Other Gloo Wall model variants in the same bundle remain untouched.
+      // Never patch a mesh shared by two or more skin entries: the current
+      // metadata records MeshFilter PPtrs by mesh name, not prefab ownership.
+      if(!meshBelongsToSingleSkin(targetMeta,skin.mesh,skin.name))
+        throw new Error('Mesh model tujuan dipakai beberapa skin. Penggantian model diblokir agar skin lain tidak ikut berubah.');
       const refs=allRefs.filter(r=>r.mesh===skin.mesh);
       if(wantedMesh===skin.mesh||!targetMeta.meshes[wantedMesh]||!meshMeta||!refs.length)
         throw new Error('Model 3D pengganti tidak tersedia untuk bundle '+version+'. Tidak ada perubahan texture-only yang akan diekspor.');
@@ -10356,18 +10393,78 @@ async function doExport(version){
       }
       if(!meshPatches.length)throw new Error('Tidak ada referensi model yang dapat diganti pada bundle ini.');
     }
-    const srcCanvas=state.appliedCanvas||state.baseCanvas;if(!srcCanvas)throw new Error('Texture belum tersedia');
     const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture bundle tidak ditemukan');
-    const blobOff=resS[0]+skin.resOff,ladder=[512,448,384,320,256];let built=null;
-    for(let i=0;i<ladder.length;i++){
-      const res=ladder[i];setProcessProgress(18+i*11,'ENCODE TEXTURE '+res);await tick();
-      const rgba=flipRows(rgbaAt(res,srcCanvas),res,res);const astc=await astcEncode(rgba,res,res);
-      const m0=Math.ceil(res/8)*Math.ceil(res/8)*16;
-      const patches=[{off:blobOff,data:astc},{off:blobOff+m0,data:new Uint8Array(skin.resSize-m0)},{off:skin.fields.w,data:u32le(res)},{off:skin.fields.h,data:u32le(res)},{off:skin.fields.cs,data:u32le(m0)},{off:skin.fields.mip,data:u32le(1)},...meshPatches];
-      setProcessProgress(22+i*11,'MENYUSUN BUNDLE');await tick();
-      const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});if(result.ok){built=result;break}
+    const blobOff=resS[0]+skin.resOff;
+    const texturePatches=[];
+
+    // When a replacement skin is selected and the user did not edit its image,
+    // copy the original compressed ASTC payload byte-for-byte. This preserves
+    // the source mip levels and avoids a lossy decode/re-encode round trip.
+    if(state.swapSource&&!state.textureEdited){
+      const sourceMeta=DATA.bundles[state.swapSource.key];
+      const sourceBundle=await getBundle(state.swapSource.key);
+      const sourceSkin=state.swapSource.skin;
+      const sourceResS=sourceBundle.info.nodes.find(n=>n[3].endsWith('.resS'));
+      if(!sourceMeta||!sourceResS||sourceSkin.tfmt!==51||skin.tfmt!==51||
+         sourceSkin.tw!==skin.tw||sourceSkin.th!==skin.th||
+         sourceSkin.tmips!==skin.tmips||sourceSkin.resSize!==skin.resSize)
+        throw new Error('Texture asli pengganti tidak identik format/dimensinya dengan slot tujuan');
+      const sourceBlobOff=sourceResS[0]+sourceSkin.resOff;
+      if(!Number.isSafeInteger(sourceBlobOff)||sourceBlobOff<0||sourceBlobOff+sourceSkin.resSize>sourceBundle.stream.length||
+         !Number.isSafeInteger(blobOff)||blobOff<0||blobOff+skin.resSize>B.stream.length)
+        throw new Error('Lokasi data ASTC berada di luar bundle');
+      for(const [label,offset,length,stream] of [
+        ['source mip size',sourceSkin.fields.cs,4,sourceBundle.stream],
+        ['source mip count',sourceSkin.fields.mip,4,sourceBundle.stream],
+        ['target mip size',skin.fields.cs,4,B.stream],
+        ['target mip count',skin.fields.mip,4,B.stream]
+      ])if(!Number.isSafeInteger(offset)||offset<0||offset+length>stream.length)
+        throw new Error('Field '+label+' berada di luar bundle');
+      const sv=new DataView(sourceBundle.stream.buffer,sourceBundle.stream.byteOffset,sourceBundle.stream.byteLength);
+      const tv=new DataView(B.stream.buffer,B.stream.byteOffset,B.stream.byteLength);
+      const sourceMipBytes=sv.getUint32(sourceSkin.fields.cs,true);
+      const sourceMipCount=sv.getUint32(sourceSkin.fields.mip,true);
+      if(tv.getUint32(skin.fields.mip,true)!==skin.tmips)
+        throw new Error('Header mip texture tujuan tidak sesuai metadata; ekspor dihentikan');
+      if(!sourceMipBytes||sourceMipBytes>sourceSkin.resSize||sourceMipCount!==sourceSkin.tmips)
+        throw new Error('Header mip texture sumber tidak valid; ekspor dihentikan');
+      const rawTexture=sourceBundle.stream.slice(sourceBlobOff,sourceBlobOff+sourceSkin.resSize);
+      texturePatches.push({off:blobOff,data:rawTexture},
+        {off:skin.fields.cs,data:u32le(sourceMipBytes)},
+        {off:skin.fields.mip,data:u32le(sourceMipCount)});
+    }else if(state.textureEdited){
+      const srcCanvas=state.appliedCanvas||state.baseCanvas;
+      if(!srcCanvas)throw new Error('Texture belum tersedia');
+      const ladder=[512,448,384,320,256];let built=null;
+      for(let i=0;i<ladder.length;i++){
+        const res=ladder[i];setProcessProgress(18+i*11,'ENCODE MIP ASTC '+res);await tick();
+        const chain=await encodeAstcMipChain(srcCanvas,res,res,skin.resSize);
+        const patches=[{off:blobOff,data:chain.data},
+          {off:skin.fields.w,data:u32le(res)},{off:skin.fields.h,data:u32le(res)},
+          {off:skin.fields.cs,data:u32le(chain.byteLength)},{off:skin.fields.mip,data:u32le(chain.mipCount)},
+          ...meshPatches];
+        setProcessProgress(22+i*11,'MENYUSUN BUNDLE');await tick();
+        const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});
+        if(result.ok){built=result;break}
+      }
+      if(!built)throw new Error('Ukuran texture/mip tidak cocok dengan ruang bundle');
+      // `built` already contains mesh and texture changes; do not patch twice.
+      var encodedBundle=built;
     }
-    if(!built)throw new Error('Ukuran texture tidak cocok dengan ruang bundle');
+
+    let built=encodedBundle||null;
+    if(!built){
+      const patches=[...texturePatches,...meshPatches];
+      if(!patches.length){
+        // Selection without edits: emit the untouched original bundle bytes.
+        built={ok:true,bytes:B.bytes};
+      }else{
+        setProcessProgress(78,'MENYUSUN BUNDLE');await tick();
+        const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});
+        if(result.ok)built=result;
+      }
+    }
+    if(!built)throw new Error('Bundle tidak dapat disusun dengan ukuran asli');
     setProcessProgress(82,state.swapSource?'MENERAPKAN MODEL & TEXTURE':'MEMBUAT ZIP');await tick();
     const packageName=version==='ORI'?'com.dts.freefireth':'com.dts.freefiremax';
     const zipPath=packageName+'/files/contentcache/Optional/android/gameassetbundles/'+targetMeta.file;
