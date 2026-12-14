@@ -567,9 +567,7 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
           <div class="photo-drag-handle photo-height-bottom" data-photo-drag="height-bottom" role="slider" tabindex="0" aria-label="Seret bagian bawah untuk mengatur tinggi foto" title="Seret atas atau bawah untuk mengubah tinggi">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8 12 2.5 19 8M5 16l7 5.5 7-5.5M12 2.5v19"/></svg>
           </div>
-          <div class="photo-drag-handle photo-move" id="btnDragPhoto" data-photo-drag="move" role="slider" tabindex="0" aria-label="Seret untuk menggeser foto" title="Seret untuk menggeser foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>
-          </div>
+          <div class="photo-move-surface" id="photoMoveSurface" aria-hidden="true"></div>
           <button type="button" class="photo-overlay-btn photo-delete" id="btnDeleteLayer" disabled title="Hapus foto" aria-label="Hapus foto">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
           </button>
@@ -11190,6 +11188,12 @@ function updateLayerControls(){
     handle.classList.toggle('is-disabled',!canEdit);
     handle.setAttribute('aria-disabled',String(!canEdit));
   });
+  const moveSurface=$('#photoMoveSurface');
+  if(moveSurface){
+    moveSurface.classList.toggle('is-active',canEdit);
+    moveSurface.classList.toggle('is-locked',locked);
+    moveSurface.setAttribute('aria-disabled',String(!canEdit));
+  }
   const lockBtn=$('#btnLockPhoto');
   if(lockBtn){
     lockBtn.disabled=!layer;
@@ -11204,18 +11208,31 @@ function updateLayerControls(){
 }
 function positionPhotoOverlayControls(layer){
   const wrap=$('#editorCanvasWrap');if(!wrap)return;
-  const keys=['.photo-scale','.photo-width-left','.photo-width-right','.photo-height-top','.photo-height-bottom','.photo-move','.photo-delete'];
-  if(!layer){keys.forEach(sel=>{const el=wrap.querySelector(sel);if(el){el.style.left='50%';el.style.top='50%'}});return}
+  const keys=['.photo-scale','.photo-width-left','.photo-width-right','.photo-height-top','.photo-height-bottom','.photo-delete'];
+  const surface=wrap.querySelector('#photoMoveSurface');
+  if(!layer){
+    keys.forEach(sel=>{const el=wrap.querySelector(sel);if(el){el.style.left='50%';el.style.top='50%'}});
+    if(surface){surface.style.left='0';surface.style.top='0';surface.style.width='0';surface.style.height='0'}
+    return;
+  }
   const r=layerRect(layer),clamp=v=>Math.max(10,Math.min(502,v));
   const put=(sel,x,y)=>{const el=wrap.querySelector(sel);if(!el)return;el.style.left=(clamp(x)/512*100)+'%';el.style.top=(clamp(y)/512*100)+'%'};
-  // Drag handles sit on the selected photo's actual edges and corners.
+  // Resize handles remain pinned to the real photo edges.
   put('.photo-scale',r.x,r.y);
   put('.photo-width-left',r.x,r.y+r.h/2);
   put('.photo-width-right',r.x+r.w,r.y+r.h/2);
   put('.photo-height-top',r.x+r.w/2,r.y);
   put('.photo-height-bottom',r.x+r.w/2,r.y+r.h);
-  put('.photo-move',r.x,r.y+r.h);
   put('.photo-delete',r.x+r.w,r.y+r.h);
+  // Transparent hit-area sits exactly over the uploaded image; dragging the image moves it.
+  if(surface){
+    const x=Math.max(0,Math.min(512,r.x)),y=Math.max(0,Math.min(512,r.y));
+    const right=Math.max(x,Math.min(512,r.x+r.w)),bottom=Math.max(y,Math.min(512,r.y+r.h));
+    surface.style.left=(x/512*100)+'%';
+    surface.style.top=(y/512*100)+'%';
+    surface.style.width=((right-x)/512*100)+'%';
+    surface.style.height=((bottom-y)/512*100)+'%';
+  }
 }
 function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1,stretchY:1,locked:false});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
 function loadPhoto(file,mode){
@@ -11284,12 +11301,12 @@ function toggleActivePhotoLock(){
 }
 function bindPhotoTools(){
   const handles=[...document.querySelectorAll('[data-photo-drag]')];
-  let drag=null;
+  let resizeDrag=null,photoDrag=null;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const localPoint=(e,rect)=>({x:(e.clientX-rect.left)*512/Math.max(1,rect.width),y:(e.clientY-rect.top)*512/Math.max(1,rect.height)});
-  const finish=(e)=>{
-    if(!drag||(e&&e.pointerId!==drag.pointerId))return;
-    const active=drag.handle;drag=null;
+  const finishResize=(e)=>{
+    if(!resizeDrag||(e&&e.pointerId!==resizeDrag.pointerId))return;
+    const active=resizeDrag.handle;resizeDrag=null;
     active.classList.remove('is-dragging');
     document.documentElement.classList.remove('photo-handle-dragging');
   };
@@ -11300,9 +11317,9 @@ function bindPhotoTools(){
       if(!layer||layer.locked){e.preventDefault();e.stopPropagation();return}
       const canvas=$('#editorCanvas'),rect=canvas.getBoundingClientRect(),p=localPoint(e,rect),r=layerRect(layer);
       const kind=handle.dataset.photoDrag;
-      drag={pointerId:e.pointerId,handle,kind,layer,index:state.activeLayer,rect,
+      resizeDrag={pointerId:e.pointerId,handle,kind,layer,index:state.activeLayer,rect,
         startX:p.x,startY:p.y,
-        x:layer.x,y:layer.y,scale:layer.scale,
+        scale:layer.scale,
         stretch:Number(layer.stretch)||1,stretchY:Number(layer.stretchY)||1,
         width:Math.max(1,r.w),height:Math.max(1,r.h),
         centerX:r.x+r.w/2,centerY:r.y+r.h/2,
@@ -11313,37 +11330,33 @@ function bindPhotoTools(){
       e.preventDefault();e.stopPropagation();
     });
     handle.addEventListener('pointermove',e=>{
-      if(!drag||e.pointerId!==drag.pointerId||drag.handle!==handle)return;
-      const p=localPoint(e,drag.rect),dx=p.x-drag.startX,dy=p.y-drag.startY,l=drag.layer;
-      if(state.activeLayer!==drag.index||l.locked){finish(e);return}
-      switch(drag.kind){
-        case 'move':
-          l.x=drag.x+dx;l.y=drag.y+dy;break;
+      if(!resizeDrag||e.pointerId!==resizeDrag.pointerId||resizeDrag.handle!==handle)return;
+      const p=localPoint(e,resizeDrag.rect),dx=p.x-resizeDrag.startX,dy=p.y-resizeDrag.startY,l=resizeDrag.layer;
+      if(state.activeLayer!==resizeDrag.index||l.locked){finishResize(e);return}
+      switch(resizeDrag.kind){
         case 'scale':{
-          const radius=Math.max(1,Math.hypot(p.x-drag.centerX,p.y-drag.centerY));
-          l.scale=clamp(drag.scale*(radius/drag.startRadius),.12,4);break;
+          const radius=Math.max(1,Math.hypot(p.x-resizeDrag.centerX,p.y-resizeDrag.centerY));
+          l.scale=clamp(resizeDrag.scale*(radius/resizeDrag.startRadius),.12,4);break;
         }
         case 'width-left':
-          l.stretch=clamp(drag.stretch*(1-dx/drag.width),.08,8);break;
+          l.stretch=clamp(resizeDrag.stretch*(1-dx/resizeDrag.width),.08,8);break;
         case 'width-right':
-          l.stretch=clamp(drag.stretch*(1+dx/drag.width),.08,8);break;
+          l.stretch=clamp(resizeDrag.stretch*(1+dx/resizeDrag.width),.08,8);break;
         case 'height-top':
-          l.stretchY=clamp(drag.stretchY*(1-dy/drag.height),.08,8);break;
+          l.stretchY=clamp(resizeDrag.stretchY*(1-dy/resizeDrag.height),.08,8);break;
         case 'height-bottom':
-          l.stretchY=clamp(drag.stretchY*(1+dy/drag.height),.08,8);break;
+          l.stretchY=clamp(resizeDrag.stretchY*(1+dy/resizeDrag.height),.08,8);break;
       }
       markEditorDirty();e.preventDefault();e.stopPropagation();
     });
-    handle.addEventListener('pointerup',finish);
-    handle.addEventListener('pointercancel',finish);
-    handle.addEventListener('lostpointercapture',finish);
+    handle.addEventListener('pointerup',finishResize);
+    handle.addEventListener('pointercancel',finishResize);
+    handle.addEventListener('lostpointercapture',finishResize);
     handle.addEventListener('keydown',e=>{
       if(e.key==='Enter'||e.key===' '){e.preventDefault();return}
       const layer=state.editorLayers[state.activeLayer];if(!layer||layer.locked)return;
       const step=e.shiftKey?12:3;
-      if(handle.dataset.photoDrag==='move'){
-        if(e.key==='ArrowLeft')layer.x-=step;else if(e.key==='ArrowRight')layer.x+=step;else if(e.key==='ArrowUp')layer.y-=step;else if(e.key==='ArrowDown')layer.y+=step;else return;
-      }else if(handle.dataset.photoDrag==='scale'){
+      if(handle.dataset.photoDrag==='scale'){
         if(e.key==='ArrowLeft'||e.key==='ArrowDown')layer.scale=clamp(layer.scale*.96,.12,4);
         else if(e.key==='ArrowRight'||e.key==='ArrowUp')layer.scale=clamp(layer.scale*1.04,.12,4);else return;
       }else if(handle.dataset.photoDrag.startsWith('width-')){
@@ -11352,10 +11365,44 @@ function bindPhotoTools(){
       }else if(handle.dataset.photoDrag.startsWith('height-')){
         if(e.key==='ArrowUp')layer.stretchY=clamp((Number(layer.stretchY)||1)*1.04,.08,8);
         else if(e.key==='ArrowDown')layer.stretchY=clamp((Number(layer.stretchY)||1)*.96,.08,8);else return;
-      }
+      }else{return}
       markEditorDirty();e.preventDefault();
     });
   });
+
+  // Dragging the uploaded photo itself moves it; no separate move icon/button is shown.
+  const surface=$('#photoMoveSurface');
+  const finishPhoto=(e)=>{
+    if(!photoDrag||(e&&e.pointerId!==photoDrag.pointerId))return;
+    photoDrag=null;
+    surface.classList.remove('is-dragging');
+    document.documentElement.classList.remove('photo-direct-dragging');
+  };
+  if(surface){
+    surface.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      const layer=state.editorLayers[state.activeLayer];
+      if(!layer||layer.locked){return}
+      const canvas=$('#editorCanvas'),rect=canvas.getBoundingClientRect(),p=localPoint(e,rect);
+      photoDrag={pointerId:e.pointerId,layer,index:state.activeLayer,rect,startX:p.x,startY:p.y,x:layer.x,y:layer.y};
+      surface.classList.add('is-dragging');
+      document.documentElement.classList.add('photo-direct-dragging');
+      try{surface.setPointerCapture(e.pointerId)}catch(_){}
+      e.preventDefault();e.stopPropagation();
+    });
+    surface.addEventListener('pointermove',e=>{
+      if(!photoDrag||e.pointerId!==photoDrag.pointerId)return;
+      const layer=photoDrag.layer;
+      if(state.activeLayer!==photoDrag.index||layer.locked){finishPhoto(e);return}
+      const p=localPoint(e,photoDrag.rect);
+      layer.x=photoDrag.x+(p.x-photoDrag.startX);
+      layer.y=photoDrag.y+(p.y-photoDrag.startY);
+      markEditorDirty();e.preventDefault();e.stopPropagation();
+    });
+    surface.addEventListener('pointerup',finishPhoto);
+    surface.addEventListener('pointercancel',finishPhoto);
+    surface.addEventListener('lostpointercapture',finishPhoto);
+  }
   $('#btnLockPhoto').addEventListener('click',toggleActivePhotoLock);
   $('#btnDeleteLayer').addEventListener('click',deleteActivePhoto);
 }
@@ -11681,6 +11728,44 @@ html.photo-handle-dragging,html.photo-handle-dragging body{overscroll-behavior:n
   .photo-drag-handle.photo-width-left,.photo-drag-handle.photo-width-right{width:18px;height:23px}
   .photo-drag-handle.photo-height-top,.photo-drag-handle.photo-height-bottom{width:23px;height:18px}
 }
+</style>
+
+
+<style id="jg-direct-photo-drag-and-free-scroll">
+/* Keep the edit panel as the scrolling container, even while a photo is locked. */
+#sheetEdit .sheet-in{
+  display:flex!important;flex-direction:column!important;
+  height:94dvh!important;max-height:94dvh!important;min-height:0!important;
+  overflow:hidden!important;
+}
+#sheetEdit.desktop-mode .sheet-in{height:97dvh!important;max-height:97dvh!important}
+#sheetEdit #editSheetBody{
+  display:flex!important;flex:1 1 0%!important;min-height:0!important;height:auto!important;max-height:none!important;
+  flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:auto!important;
+  touch-action:pan-y!important;scrollbar-gutter:stable;
+}
+#sheetEdit #editorWorkspace{flex:0 0 auto!important;min-height:min-content!important}
+#sheetEdit #editorCanvasWrap{touch-action:pan-y!important;overscroll-behavior-y:auto!important}
+#sheetEdit #editorCanvas{touch-action:pan-y!important;user-select:none!important;-webkit-user-select:none!important}
+/* This transparent hit area exactly covers the uploaded photo, not the whole frame. */
+#photoMoveSurface{
+  position:absolute;left:0;top:0;width:0;height:0;z-index:1;
+  display:block;background:transparent;border:0;padding:0;margin:0;
+  pointer-events:none;touch-action:none;cursor:move;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+#photoMoveSurface.is-active{pointer-events:auto}
+#photoMoveSurface.is-locked{pointer-events:none!important}
+#photoMoveSurface.is-dragging{cursor:grabbing}
+#photoOverlayControls{pointer-events:none!important;overflow:hidden!important}
+#photoOverlayControls .photo-drag-handle{z-index:4;pointer-events:auto;touch-action:none}
+#photoOverlayControls .photo-drag-handle.is-disabled{pointer-events:none!important}
+#photoOverlayControls .photo-overlay-btn{z-index:6;pointer-events:auto;touch-action:manipulation}
+/* The old dedicated move handle is intentionally removed from the interface. */
+.photo-drag-handle.photo-move,#btnDragPhoto{display:none!important}
+html.photo-handle-dragging,html.photo-handle-dragging body,
+html.photo-direct-dragging,html.photo-direct-dragging body{overscroll-behavior:none}
 </style>
 
 </body></html>
