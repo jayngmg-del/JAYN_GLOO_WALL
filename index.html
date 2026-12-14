@@ -184,22 +184,27 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 .edit-live-preview .stage-tools{right:8px;bottom:8px}
 #editorWorkspace{gap:10px}
 .editor-canvas-shell{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto;overflow:hidden;border:1px solid rgba(205,184,245,.28);border-radius:15px;background:#09070d;box-shadow:0 12px 32px rgba(0,0,0,.25)}
-#editorCanvas{display:block;width:100%;height:100%;object-fit:fill;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#editorCanvas:active{cursor:grabbing}
-.photo-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.photo-outline{position:absolute;left:0;top:0;width:0;height:0;border:1px solid rgba(228,211,255,.96);box-shadow:0 0 0 1px rgba(65,45,96,.45),0 0 15px rgba(205,184,245,.22);pointer-events:none}
-.photo-handle{position:absolute;z-index:3;width:29px;height:29px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid rgba(240,230,255,.82);background:rgba(20,14,29,.92);color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.45),0 0 10px rgba(205,184,245,.24);pointer-events:auto;touch-action:none;cursor:grab}
-.photo-handle:active{transform:scale(.94);background:rgba(87,67,119,.96)}
-.photo-handle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.move-handle{left:3px;top:3px}
-.zoom-handle{right:3px;top:3px}
-.resize-left{left:3px;top:50%;transform:translateY(-50%)}
-.resize-right{right:3px;top:50%;transform:translateY(-50%)}
-.resize-top{left:50%;top:3px;transform:translateX(-50%)}
-.resize-bottom{left:50%;bottom:3px;transform:translateX(-50%)}
-.resize-left svg,.resize-right svg{width:14px;height:14px}
-.resize-top svg,.resize-bottom svg{width:14px;height:14px}
-.duplicate-handle{right:3px;bottom:3px}
+#editorCanvas{display:block;width:100%;height:100%;object-fit:fill;touch-action:pan-y;cursor:default;user-select:none;-webkit-user-select:none}
+#editorCanvas:active{cursor:default}
+/* Seluruh kontrol foto berada di luar area gambar agar area preview tetap bersih. */
+#editSheetBody{touch-action:pan-y;overscroll-behavior-y:contain}
+#editorCanvasWrap{touch-action:pan-y;overscroll-behavior:contain}
+#editorCanvas{touch-action:pan-y;cursor:default}
+.editor-canvas-shell.drag-mode #editorCanvas{touch-action:none;cursor:grab}
+.editor-canvas-shell.drag-mode #editorCanvas:active{cursor:grabbing}
+.photo-tool-panel{width:min(100%,520px);margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.photo-tool-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.photo-tool-group{display:flex;align-items:center;justify-content:space-around;gap:4px;min-width:0;padding:5px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025)}
+.photo-tool-group:nth-child(3){grid-column:1/-1}
+.photo-tool{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.045);color:var(--tx);cursor:pointer;touch-action:manipulation}
+.photo-tool svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.photo-tool:active:not(:disabled){background:rgba(205,184,245,.2);border-color:var(--ac)}
+.photo-tool:disabled{opacity:.28;cursor:not-allowed}
+.photo-tool-actions{display:flex;align-items:stretch;justify-content:center;gap:7px}
+.photo-tool.drag[aria-pressed="true"]{background:rgba(205,184,245,.24);border-color:var(--ac);color:#fff;box-shadow:0 0 12px -5px var(--ac)}
+.photo-tool.delete{width:42px;height:auto;min-height:44px;border:1px solid rgba(255,105,125,.28);background:rgba(190,52,78,.10);color:#ff9aaa}
+.photo-tool.delete svg{width:19px;height:19px}
+.photo-tool.delete:active:not(:disabled){background:rgba(190,52,78,.24);border-color:#ff8295}
 .photo-action-bar{width:min(100%,460px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto}
 .photo-action{min-width:0;min-height:43px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 5px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.015));color:var(--tx);font-size:8px;font-weight:800;letter-spacing:.08em;cursor:pointer}
 .photo-action svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -211,7 +216,33 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   #sheetEdit .sheet-bd{padding:8px 9px 14px}
   .photo-action{gap:4px;font-size:7px;letter-spacing:.04em;min-height:40px}
   .photo-action svg{width:15px;height:15px}
-  .photo-handle{width:27px;height:27px}
+  .photo-tool{width:25px;height:29px}
+  .photo-tool-group{gap:1px;padding:3px}
+  .photo-tool.delete{width:38px}
+  .photo-tool-actions{gap:5px}
+}
+.edit-head-actions{display:flex;align-items:center;gap:8px}
+.desktop-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:31px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(205,184,245,.08);color:var(--ac);font-size:8px;font-weight:800;letter-spacing:.11em;cursor:pointer}
+.desktop-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-hd .desktop-toggle span{display:inline;border:0;padding:0;border-radius:0;color:inherit;font-size:8px;letter-spacing:.11em;cursor:inherit}
+.desktop-toggle[aria-pressed="true"]{background:rgba(205,184,245,.2);border-color:var(--ac);color:#fff}
+#sheetEdit.desktop-mode{align-items:center;padding:2vh 2vw}
+#sheetEdit.desktop-mode .sheet-in{width:min(1480px,96vw);height:96dvh;max-height:96dvh;border-radius:20px}
+#sheetEdit.desktop-mode #editSheetBody{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1.08fr);align-items:start;gap:clamp(16px,2vw,28px);padding:clamp(14px,2vw,26px);overflow-y:auto}
+#sheetEdit.desktop-mode .edit-live-preview{position:sticky;top:0;align-self:start}
+#sheetEdit.desktop-mode .edit-live-preview .stage,
+#sheetEdit.desktop-mode .edit-live-preview .stage.in-editor-preview{height:min(70dvh,720px)}
+#sheetEdit.desktop-mode .editor-canvas-shell{width:min(100%,620px)}
+#sheetEdit.desktop-mode .photo-tool-panel,#sheetEdit.desktop-mode .photo-action-bar{width:100%;max-width:620px}
+#sheetEdit.desktop-mode #editorWorkspace{width:100%;min-width:0}
+@media(max-width:899px){
+  #sheetEdit.desktop-mode{padding:0}
+  #sheetEdit.desktop-mode .sheet-in{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  #sheetEdit.desktop-mode #editSheetBody{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;}
+  #sheetEdit.desktop-mode .edit-live-preview{position:relative;top:auto}
+  #sheetEdit.desktop-mode .edit-live-preview .stage,
+  #sheetEdit.desktop-mode .edit-live-preview .stage.in-editor-preview{height:clamp(255px,42dvh,440px)}
+  #sheetEdit.desktop-mode .editor-canvas-shell{width:min(100%,620px)}
 }
 </style>
 </head><body>
@@ -251,37 +282,36 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 </div></div>
 
 <div class="sheet" id="sheetEdit"><div class="sheet-in">
-  <div class="sheet-hd"><b>GANTI TEXTURE</b><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div>
+  <div class="sheet-hd"><b>GANTI TEXTURE</b><div class="edit-head-actions"><button type="button" class="desktop-toggle" id="btnDesktopMode" aria-pressed="false" title="Perluas area pengeditan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>MODE DESKTOP</span></button><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div></div>
   <div class="sheet-bd" id="editSheetBody">
     <div class="edit-live-preview" id="editor3dSlot" aria-label="Preview 3D model"></div>
     <section id="transferPanel" hidden></section>
     <section id="editorWorkspace" class="editor-panel" hidden>
       <div class="editor-canvas-shell" id="editorCanvasWrap">
         <canvas id="editorCanvas" width="512" height="512" aria-label="Foto texture yang sedang diatur"></canvas>
-        <div class="photo-overlay" id="photoOverlay" hidden>
-          <div class="photo-outline" id="photoOutline">
-            <button type="button" class="photo-handle move-handle" id="photoMoveHandle" data-control="move" aria-label="Geser foto" title="Geser foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>
-            </button>
-            <button type="button" class="photo-handle zoom-handle" id="photoZoomHandle" data-control="zoom" aria-label="Perbesar atau perkecil foto" title="Zoom foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-left" data-control="left" aria-label="Regangkan sisi kiri" title="Regangkan kiri">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-right" data-control="right" aria-label="Regangkan sisi kanan" title="Regangkan kanan">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-top" data-control="top" aria-label="Regangkan bagian atas" title="Regangkan atas">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-bottom" data-control="bottom" aria-label="Regangkan bagian bawah" title="Regangkan bawah">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
-            </button>
-            <button type="button" class="photo-handle duplicate-handle" id="photoDuplicateHandle" aria-label="Gandakan foto" title="Gandakan foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
-            </button>
+      </div>
+      <div class="photo-tool-panel" id="photoToolPanel" aria-label="Kontrol foto terpilih">
+        <div class="photo-tool-groups">
+          <div class="photo-tool-group" aria-label="Geser foto">
+            <button type="button" class="photo-tool" data-photo-adjust="move-up" title="Geser ke atas" aria-label="Geser ke atas"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-left" title="Geser ke kiri" aria-label="Geser ke kiri"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-down" title="Geser ke bawah" aria-label="Geser ke bawah"><svg viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-right" title="Geser ke kanan" aria-label="Geser ke kanan"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
           </div>
+          <div class="photo-tool-group" aria-label="Zoom foto">
+            <button type="button" class="photo-tool" data-photo-adjust="zoom-out" title="Perkecil foto" aria-label="Perkecil foto"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M7.5 10.8h6.6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="zoom-in" title="Perbesar foto" aria-label="Perbesar foto"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
+          </div>
+          <div class="photo-tool-group" aria-label="Regangkan foto">
+            <button type="button" class="photo-tool" data-photo-adjust="width-down" title="Kurangi lebar" aria-label="Kurangi lebar"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5M9 9l6 6m0-6-6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="width-up" title="Tambah lebar" aria-label="Tambah lebar"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="height-down" title="Kurangi tinggi" aria-label="Kurangi tinggi"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5m-10 8 5 5 5-5M9 9l6 6m0-6-6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="height-up" title="Tambah tinggi" aria-label="Tambah tinggi"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5m-10 8 5 5 5-5"/></svg></button>
+          </div>
+        </div>
+        <div class="photo-tool-actions">
+          <button type="button" class="photo-tool drag" id="btnDragPhoto" disabled aria-pressed="false" title="Aktifkan geser foto" aria-label="Aktifkan geser foto"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg></button>
+          <button type="button" class="photo-tool delete" id="btnDeleteLayer" disabled title="Hapus foto" aria-label="Hapus foto"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
         </div>
       </div>
       <div class="photo-action-bar">
@@ -10528,12 +10558,16 @@ function renderEditor(){
 }
 function markEditorDirty(){state.textureApplied=false;state.hasTextureEdits=true;state.textureEdited=true;$('#applyStatus').textContent='PERUBAHAN BELUM DITERAPKAN';renderEditor()}
 function updateLayerControls(){
-  const layer=state.editorLayers[state.activeLayer],overlay=$('#photoOverlay'),outline=$('#photoOutline');
+  const layer=state.editorLayers[state.activeLayer];
   $('#btnDuplicate').disabled=!layer;
-  if(!layer){overlay.hidden=true;return}
-  const r=layerRect(layer);overlay.hidden=false;
-  outline.style.left=(r.x/512*100)+'%';outline.style.top=(r.y/512*100)+'%';
-  outline.style.width=(r.w/512*100)+'%';outline.style.height=(r.h/512*100)+'%';
+  $('#btnDeleteLayer').disabled=!layer;
+  $('#btnDragPhoto').disabled=!layer;
+  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.disabled=!layer);
+  const panel=$('#photoToolPanel');if(panel)panel.classList.toggle('is-empty',!layer);
+  if(!layer&&photoMoveMode){
+    photoMoveMode=false;$('#editorCanvasWrap').classList.remove('drag-mode');
+    $('#btnDragPhoto').setAttribute('aria-pressed','false');
+  }
 }
 function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1,stretchY:1});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
 function loadPhoto(file,mode){
@@ -10561,47 +10595,81 @@ function applyTexture(){
   renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);
   state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL');
 }
-function bindEditorCanvasDrag(){
+let photoMoveMode=false;
+function bindEditorCanvasSelection(){
   const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;
+  const hitLayer=e=>{
+    const rect=cv.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*512/Math.max(1,rect.width);
+    const y=(e.clientY-rect.top)*512/Math.max(1,rect.height);
+    for(let i=state.editorLayers.length-1;i>=0;i--){
+      const r=layerRect(state.editorLayers[i]);
+      if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i;
+    }
+    return -1;
+  };
+  cv.addEventListener('click',e=>{
+    if(photoMoveMode)return;
+    const hit=hitLayer(e);
+    if(hit>=0){state.activeLayer=hit;updateLayerControls();}
+  });
   cv.addEventListener('pointerdown',e=>{
+    if(!photoMoveMode||pointer!==null)return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    const rect=cv.getBoundingClientRect(),x=(e.clientX-rect.left)*512/Math.max(1,rect.width),y=(e.clientY-rect.top)*512/Math.max(1,rect.height);
-    let hit=-1;
-    for(let i=state.editorLayers.length-1;i>=0;i--){const r=layerRect(state.editorLayers[i]);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){hit=i;break}}
-    if(hit<0)return;
-    state.activeLayer=hit;updateLayerControls();pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-    try{cv.setPointerCapture(pointer)}catch(_){}e.preventDefault();
+    const hit=hitLayer(e);if(hit<0)return;
+    state.activeLayer=hit;updateLayerControls();
+    pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+    try{cv.setPointerCapture(pointer)}catch(_){}
+    e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
     if(pointer===null||e.pointerId!==pointer)return;
-    const r=cv.getBoundingClientRect(),sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height),l=state.editorLayers[state.activeLayer];
-    if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
+    const r=cv.getBoundingClientRect(),l=state.editorLayers[state.activeLayer];if(!l)return;
+    l.x+=(e.clientX-lastX)*512/Math.max(1,r.width);
+    l.y+=(e.clientY-lastY)*512/Math.max(1,r.height);
+    lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
   });
   const finish=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};
   cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
 }
-let photoInteraction=null;
-function bindPhotoHandles(){
-  document.querySelectorAll('[data-control]').forEach(handle=>{
-    handle.addEventListener('pointerdown',e=>{
-      const layer=state.editorLayers[state.activeLayer];if(!layer)return;
-      if(e.pointerType==='mouse'&&e.button!==0)return;
-      photoInteraction={id:e.pointerId,control:handle.dataset.control,x:e.clientX,y:e.clientY,layer,scale:layer.scale,stretch:layer.stretch,stretchY:layer.stretchY||1,rect:layerRect(layer)};
-      try{handle.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();e.stopPropagation();
-    });
-    handle.addEventListener('pointermove',e=>{
-      const a=photoInteraction;if(!a||a.id!==e.pointerId)return;
-      const dx=e.clientX-a.x,dy=e.clientY-a.y,l=a.layer;
-      if(a.control==='move'){const wrap=$('#editorCanvas').getBoundingClientRect();l.x+=(dx*512/Math.max(1,wrap.width));l.y+=(dy*512/Math.max(1,wrap.height));a.x=e.clientX;a.y=e.clientY}
-      else if(a.control==='zoom'){l.scale=Math.max(.12,Math.min(4,a.scale*Math.exp(-dy*.008)))}
-      else if(a.control==='left'||a.control==='right'){const outward=a.control==='left'?-dx:dx;const nw=Math.max(28,a.rect.w+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().width));l.stretch=Math.max(.08,Math.min(8,a.stretch*nw/Math.max(1,a.rect.w)))}
-      else if(a.control==='top'||a.control==='bottom'){const outward=a.control==='top'?-dy:dy;const nh=Math.max(28,a.rect.h+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().height));l.stretchY=Math.max(.08,Math.min(8,a.stretchY*nh/Math.max(1,a.rect.h)))}
-      markEditorDirty();e.preventDefault();e.stopPropagation();
-    });
-    const finish=e=>{if(photoInteraction&&photoInteraction.id===e.pointerId)photoInteraction=null};
-    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
+function setPhotoMoveMode(on){
+  photoMoveMode=!!on;
+  $('#editorCanvasWrap').classList.toggle('drag-mode',photoMoveMode);
+  $('#btnDragPhoto').setAttribute('aria-pressed',String(photoMoveMode));
+  $('#btnDragPhoto').title=photoMoveMode?'Nonaktifkan geser foto':'Aktifkan geser foto';
+}
+
+function deleteActivePhoto(){
+  if(state.activeLayer<0||!state.editorLayers[state.activeLayer])return;
+  state.editorLayers.splice(state.activeLayer,1);
+  state.activeLayer=state.editorLayers.length?Math.min(state.activeLayer,state.editorLayers.length-1):-1;
+  markEditorDirty();toast('FOTO DIHAPUS');
+}
+function adjustActivePhoto(action){
+  const l=state.editorLayers[state.activeLayer];if(!l)return;
+  const step=18,scaleStep=1.12;
+  switch(action){
+    case 'move-up':l.y-=step;break;
+    case 'move-down':l.y+=step;break;
+    case 'move-left':l.x-=step;break;
+    case 'move-right':l.x+=step;break;
+    case 'zoom-in':l.scale=Math.min(4,l.scale*scaleStep);break;
+    case 'zoom-out':l.scale=Math.max(.12,l.scale/scaleStep);break;
+    case 'width-up':l.stretch=Math.min(8,(Number(l.stretch)||1)*scaleStep);break;
+    case 'width-down':l.stretch=Math.max(.08,(Number(l.stretch)||1)/scaleStep);break;
+    case 'height-up':l.stretchY=Math.min(8,(Number(l.stretchY)||1)*scaleStep);break;
+    case 'height-down':l.stretchY=Math.max(.08,(Number(l.stretchY)||1)/scaleStep);break;
+  }
+  markEditorDirty();
+}
+function bindPhotoTools(){
+  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.addEventListener('click',()=>adjustActivePhoto(btn.dataset.photoAdjust)));
+  $('#btnDeleteLayer').addEventListener('click',deleteActivePhoto);
+  $('#btnDragPhoto').addEventListener('click',()=>{
+    if(!state.editorLayers[state.activeLayer])return;
+    setPhotoMoveMode(!photoMoveMode);
+    toast(photoMoveMode?'MODE GESER AKTIF':'MODE GESER NONAKTIF');
   });
-  $('#photoDuplicateHandle').addEventListener('click',duplicateLayer);
 }
 
 function rgbaAt(w,h,srcCanvas){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,w,h);return g.getImageData(0,0,w,h).data}
@@ -10777,7 +10845,7 @@ function closeSheet(id){
   $(id).classList.remove('on');
   if(id==='#sheetEdit'){
     if(!state.textureApplied&&state.appliedCanvas)applyCanvasToModel(state.appliedCanvas);
-    photoInteraction=null;restoreStageHome();
+    setPhotoMoveMode(false);restoreStageHome();
   }
 }
 window.__dbg=()=>({state,astcReady,getBundle,astcDecode,astcEncode,DATA});
@@ -10796,8 +10864,14 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnDuplicate').addEventListener('click',duplicateLayer);
   $('#btnApplyTexture').addEventListener('click',applyTexture);
   $('#filePhoto').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)loadPhoto(f,nextPhotoMode);e.target.value=''});
-  bindEditorCanvasDrag();
-  bindPhotoHandles();
+  bindEditorCanvasSelection();
+  bindPhotoTools();
+  $('#btnDesktopMode').addEventListener('click',()=>{
+    const sheet=$('#sheetEdit'),on=!sheet.classList.contains('desktop-mode');
+    sheet.classList.toggle('desktop-mode',on);
+    $('#btnDesktopMode').setAttribute('aria-pressed',String(on));
+    requestAnimationFrame(()=>{try{resize()}catch(e){console.warn('Resize mode desktop:',e)}});
+  });
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
