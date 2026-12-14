@@ -11515,4 +11515,82 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 })();
 </script>
+<style id="jg-photo-toolbar-attached">
+/* Kontrol pengeditan ditempelkan tepat di tepi bingkai foto, bukan di bagian bawah yang terpisah. */
+#editorWorkspace{gap:7px!important;min-width:0}
+#photoToolPanel{
+  order:0!important;
+  width:min(100%,460px)!important;
+  max-width:460px!important;
+  margin:0 auto 3px!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  gap:4px!important;
+  align-items:center!important;
+}
+#photoToolPanel .photo-tool-groups{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,.62fr) minmax(0,1.1fr)!important;
+  gap:3px!important;
+  min-width:0!important;
+}
+#photoToolPanel .photo-tool-group{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-around!important;
+  gap:1px!important;
+  min-width:0!important;
+  padding:2px!important;
+  border:1px solid rgba(205,184,245,.18)!important;
+  border-radius:8px!important;
+  background:rgba(255,255,255,.025)!important;
+}
+#photoToolPanel .photo-tool{
+  width:24px!important;
+  height:25px!important;
+  min-height:25px!important;
+  flex:0 1 24px!important;
+  border-radius:7px!important;
+}
+#photoToolPanel .photo-tool svg{width:14px!important;height:14px!important}
+#photoToolPanel .photo-tool-actions{display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important}
+#photoToolPanel .photo-tool.delete{
+  width:25px!important;
+  height:25px!important;
+  min-height:25px!important;
+  flex:0 0 25px!important;
+}
+#photoToolPanel .photo-tool.delete svg{width:14px!important;height:14px!important}
+#editorCanvasWrap{
+  order:1!important;
+  width:min(100%,460px)!important;
+  margin:0 auto!important;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+#editorCanvas{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.editor-canvas-shell.drag-mode #editorCanvas{touch-action:none}
+/* Tombol pilih/tambah/gandakan tetap berada di bawah bingkai pada posisi semula. */
+.photo-action-bar{order:2!important;width:min(100%,460px)!important;max-width:460px!important;margin:0 auto!important}
+#btnApplyTexture{order:3!important}
+@media(max-width:390px){
+  #photoToolPanel{gap:3px!important;margin-bottom:2px!important}
+  #photoToolPanel .photo-tool-groups{gap:2px!important}
+  #photoToolPanel .photo-tool-group{padding:1px!important}
+  #photoToolPanel .photo-tool{width:22px!important;height:23px!important;min-height:23px!important;flex-basis:22px!important}
+  #photoToolPanel .photo-tool svg{width:13px!important;height:13px!important}
+  #photoToolPanel .photo-tool.delete{width:23px!important;height:23px!important;min-height:23px!important;flex-basis:23px!important}
+  #photoToolPanel .photo-tool-actions{gap:1px!important}
+}
+@media(max-width:350px){
+  #photoToolPanel .photo-tool-groups{grid-template-columns:minmax(0,1.1fr) minmax(0,.62fr) minmax(0,1.1fr)!important}
+}
+#sheetEdit.desktop-mode #photoToolPanel,
+#sheetEdit.desktop-mode .photo-action-bar{width:min(100%,760px)!important;max-width:760px!important}
+#sheetEdit.desktop-mode #editorCanvasWrap{width:min(100%,760px)!important}
+#sheetEdit.desktop-mode #photoToolPanel .photo-tool{width:25px!important;height:26px!important;min-height:26px!important;flex-basis:25px!important}
+#sheetEdit.desktop-mode #photoToolPanel .photo-tool svg{width:15px!important;height:15px!important}
+#sheetEdit.desktop-mode #photoToolPanel .photo-tool.delete{width:26px!important;height:26px!important;min-height:26px!important;flex-basis:26px!important}
+</style>
+
 </body></html>
