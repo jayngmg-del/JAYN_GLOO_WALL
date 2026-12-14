@@ -282,12 +282,10 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   .photo-tool-actions{flex-direction:column}
 }
 
-/* Clock Tower environment and on-stage movement controls */
+/* Clock Tower environment and on-stage movement controls (no ambient audio) */
 .clocktower-mode-bar{position:absolute;right:10px;top:10px;z-index:12;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid rgba(218,231,255,.18);border-radius:11px;background:rgba(7,13,23,.56);backdrop-filter:blur(10px);box-shadow:0 5px 18px rgba(0,0,0,.2)}
 .clock-mode-btn{min-height:27px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:rgba(230,239,255,.72);font-size:7px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 .clock-mode-btn.active{background:linear-gradient(135deg,rgba(144,203,240,.34),rgba(104,155,201,.22));border-color:rgba(190,224,255,.28);color:#fff;box-shadow:0 0 12px rgba(114,177,220,.15)}
-.clock-mode-btn.sound{min-width:64px;color:#dce9f8}
-.clock-mode-btn.sound[aria-pressed="true"]{background:rgba(113,175,144,.20);border-color:rgba(155,220,181,.3);color:#e6fff0}
 .clocktower-credit{position:absolute;top:45px;right:12px;z-index:5;color:rgba(226,237,250,.55);font-size:6px;letter-spacing:.10em;text-shadow:0 1px 5px rgba(0,0,0,.7);pointer-events:auto;text-decoration:none}
 .model-move-controls{position:absolute;right:10px;bottom:48px;z-index:14;display:flex;gap:5px;align-items:center}
 .move-model-btn{font-size:7px;letter-spacing:.08em;min-height:29px;padding:6px 9px;background:rgba(7,13,23,.70);border-color:rgba(197,222,247,.24);color:#e7f2ff}
@@ -487,7 +485,6 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
     <div class="clocktower-mode-bar" aria-label="Mode lingkungan">
       <button type="button" class="clock-mode-btn active" id="clockDay" aria-pressed="true">SIANG</button>
       <button type="button" class="clock-mode-btn" id="clockNight" aria-pressed="false">MALAM</button>
-      <button type="button" class="clock-mode-btn sound" id="clockSound" aria-pressed="false" title="Aktifkan suara suasana">♫ <span>SUARA OFF</span></button>
     </div>
     <a class="clocktower-credit" href="https://sketchfab.com/3d-models/free-fire-clocktower-3d-model-by-rs-ratul-70c66345c0b745f98972eaff255a494b" target="_blank" rel="noopener noreferrer" aria-label="Atribusi map Clock Tower oleh RS Ratul, lisensi Creative Commons Attribution 4.0">CLOCK TOWER MAP · RS RATUL · CC BY 4.0</a>
     <div class="model-move-controls">
@@ -534,6 +531,8 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
           <p><b>Perbesar/perkecil:</b> cubit dengan dua jari pada preview. Pada perangkat dengan mouse, gunakan roda scroll.</p>
           <p><b>ORBIT:</b> aktifkan untuk membuat kamera berputar otomatis. Tekan lagi untuk menghentikannya.</p>
           <p><b>RESET KAMERA:</b> mengembalikan sudut dan jarak kamera ke posisi awal.</p>
+          <p><b>PINDAHKAN MODEL:</b> aktifkan tombol tersebut, lalu seret analog untuk memindahkan model di atas map. Tekan <b>X</b> untuk mengunci posisi terakhir.</p>
+          <p><b>SIANG / MALAM:</b> ubah warna langit dan pencahayaan lingkungan dari tombol di kanan atas preview.</p>
         </div>
       </details>
       <details class="guide-section">
@@ -11123,7 +11122,7 @@ function setGeometry(meshMeta){
   meshMeta.uvs.forEach((v,i)=>{uv[i*2]=v[0];uv[i*2+1]=v[1]});
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(meshMeta.idx);
   g.center();g.computeBoundingBox();g.computeBoundingSphere();
-  const radius=g.boundingSphere.radius||1,scale=1.15/radius;
+  const radius=g.boundingSphere.radius||1,scale=.56/radius; // ukuran model lebih proporsional terhadap map
   root.scale.setScalar(scale);
   // Geser root satu kali saat model diganti agar titik terbawah tepat menyentuh lantai.
   const minY=g.boundingBox?g.boundingBox.min.y: -radius;
@@ -11856,7 +11855,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   let userMovedModel=false, moveActive=false, moveLocked=false;
   let joy={x:0,y:0,pointer:null,centerX:0,centerY:0};
   let skyMesh=null, skyCanvas=null, skyTexture=null, stars=null, starsMaterial=null, upperClouds=[];
-  let dayNight='day', ambient=null, audioEnabled=false;
+  let dayNight='day';
 
   const $id=id=>document.getElementById(id);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -11899,9 +11898,11 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(!scene||skyMesh)return;
     skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=512;
     skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.generateMipmaps=false;
-    const geo=new THREE.SphereGeometry(70,32,22);
-    const material=new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false});
-    skyMesh=new THREE.Mesh(geo,material);skyMesh.position.y=0;skyMesh.renderOrder=-10;scene.add(skyMesh);
+    const geo=new THREE.SphereGeometry(320,40,28);
+    const material=new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
+    skyMesh=new THREE.Mesh(geo,material);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10000;
+    if(camera)skyMesh.position.copy(camera.position);
+    scene.add(skyMesh);
     setSkyPalette('day');makeStars();
   }
 
@@ -11937,44 +11938,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
   }
 
-  function setAmbientAudioMode(){
-    if(!ambient)return;
-    const t=ambient.ctx.currentTime;
-    const wind=dayNight==='day'?.055:.025;
-    ambient.windGain.gain.setTargetAtTime(audioEnabled?wind:0,t,.22);
-    ambient.cricketGain.gain.setTargetAtTime(audioEnabled&&dayNight==='night'?.006:0,t,.22);
-  }
-
-  function createAmbientAudio(){
-    if(ambient)return ambient;
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)throw new Error('Audio Web tidak tersedia di browser ini');
-    const ctx=new AC();
-    const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
-    const channel=buffer.getChannelData(0);
-    let seed=1219;
-    for(let i=0;i<channel.length;i++){
-      seed=(seed*1103515245+12345)>>>0;
-      const n=(seed/4294967295)*2-1;
-      channel[i]=n*.22;
-    }
-    const noise=ctx.createBufferSource();noise.buffer=buffer;noise.loop=true;
-    const windFilter=ctx.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=560;windFilter.Q.value=.35;
-    const windGain=ctx.createGain();windGain.gain.value=0;
-    noise.connect(windFilter);windFilter.connect(windGain);windGain.connect(ctx.destination);noise.start();
-
-    // Soft continuous cricket chorus: fixed tones with gentle, non-flashing amplitude modulation.
-    const cricketOsc=ctx.createOscillator();cricketOsc.type='sine';cricketOsc.frequency.value=4180;
-    const cricketTone2=ctx.createOscillator();cricketTone2.type='sine';cricketTone2.frequency.value=4360;
-    const cricketGain=ctx.createGain();cricketGain.gain.value=0;
-    const cricketFilter=ctx.createBiquadFilter();cricketFilter.type='highpass';cricketFilter.frequency.value=3200;
-    cricketOsc.connect(cricketFilter);cricketTone2.connect(cricketFilter);cricketFilter.connect(cricketGain);cricketGain.connect(ctx.destination);
-    cricketOsc.start();cricketTone2.start();
-    const lfo=ctx.createOscillator(),lfoGain=ctx.createGain();lfo.frequency.value=4.4;lfoGain.gain.value=.0016;lfo.connect(lfoGain);lfoGain.connect(cricketGain.gain);lfo.start();
-    ambient={ctx,noise,windGain,cricketOsc,cricketTone2,cricketGain,lfo,lfoGain};
-    return ambient;
-  }
-
   function applyDayNight(mode,instant=false){
     dayNight=mode==='night'?'night':'day';
     if(!scene||!hemiLight||!sunLight||!fillLight)return;
@@ -11987,6 +11950,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       hemiGround:night?new THREE.Color(0x141b2c):new THREE.Color(0x59616a),
       sunColor:night?new THREE.Color(0x91b7e8):new THREE.Color(0xffe4bd),
       fillColor:night?new THREE.Color(0x718bc0):new THREE.Color(0xc8d8ee),
+      bg:night?new THREE.Color(0x101d34):new THREE.Color(0x8abbd7),
       fog:night?new THREE.Color(0x16243a):new THREE.Color(0xaecbd8),
       cloud:night?new THREE.Color(0x8395b2):new THREE.Color(0xf5f7f5),
       cloudOpacity:night?.22:.34
@@ -11994,6 +11958,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(instant){
       hemiLight.intensity=target.hemi;hemiLight.color.copy(target.hemiSky);hemiLight.groundColor.copy(target.hemiGround);
       sunLight.intensity=target.sun;sunLight.color.copy(target.sunColor);fillLight.intensity=target.fill;fillLight.color.copy(target.fillColor);
+      if(scene.background&&scene.background.isColor)scene.background.copy(target.bg);else scene.background=target.bg.clone();
       if(scene.fog){scene.fog.color.copy(target.fog);scene.fog.density=night?.009:.006;}
     }
     window.__clocktowerTarget=target;
@@ -12008,7 +11973,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     const dayBtn=$id('clockDay'),nightBtn=$id('clockNight');
     dayBtn.classList.toggle('active',!night);nightBtn.classList.toggle('active',night);
     dayBtn.setAttribute('aria-pressed',String(!night));nightBtn.setAttribute('aria-pressed',String(night));
-    setAmbientAudioMode();
   }
 
   function updateAmbientLighting(dt){
@@ -12018,7 +11982,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     hemiLight.color.lerp(t.hemiSky,k);hemiLight.groundColor.lerp(t.hemiGround,k);
     sunLight.intensity+=(t.sun-sunLight.intensity)*k;sunLight.color.lerp(t.sunColor,k);
     fillLight.intensity+=(t.fill-fillLight.intensity)*k;fillLight.color.lerp(t.fillColor,k);
+    if(scene.background&&scene.background.isColor)scene.background.lerp(t.bg,k);
     if(scene.fog){scene.fog.color.lerp(t.fog,k);scene.fog.density+=( (dayNight==='night'?.009:.006)-scene.fog.density)*k;}
+    if(skyMesh&&camera)skyMesh.position.copy(camera.position);
   }
 
   function groundSnap(){
@@ -12034,7 +12000,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     const moveBtn=$id('moveModelBtn'),lockBtn=$id('moveLockBtn'),joystick=$id('modelJoystick'),knob=$id('joystickKnob'),stage=$id('mainStage');
     const stopJoy=()=>{joy.x=0;joy.y=0;joy.pointer=null;knob.style.transform='translate(0px,0px)';};
     function enableMove(){
-      if(!mapReady||!state.sel){toast('PILIH MODEL DAHULU');return;}
+      const hasVisibleModel=!!(root&&curMesh&&curMesh.isMesh&&curMesh.parent===root&&curMesh.visible&&root.visible);
+      if(!mapReady||!mapRoot){toast('MAP BELUM SIAP · TUNGGU MAP SELESAI DIMUAT');return;}
+      if(!hasVisibleModel){toast('MODEL BELUM TERMUAT · PILIH MODEL DI KATEGORI');return;}
       moveActive=true;moveLocked=false;moveBtn.textContent='↕ PINDAHKAN MODEL';moveBtn.classList.add('on');moveBtn.setAttribute('aria-pressed','true');
       lockBtn.hidden=false;joystick.hidden=false;stage.classList.add('move-active');stage.classList.remove('move-locked');
       toast('ANALOG AKTIF · SERET BULATAN UNTUK PINDAHKAN MODEL');
@@ -12075,7 +12043,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       root.position.z+=(rightZ*x+forwardZ*(-y))*speed;
       root.position.x=clamp(root.position.x,mapBounds.minX,mapBounds.maxX);
       root.position.z=clamp(root.position.z,mapBounds.minZ,mapBounds.maxZ);
-      userMovedModel=true;groundSnap();updateCamera();
+      userMovedModel=true;groundSnap(); // kamera tetap di tempat agar perpindahan model terlihat jelas di atas map
     };
     window.__clocktowerResetMove=function(){disableMove(false);userMovedModel=false;if(mapReady&&root){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;groundSnap();updateCamera();}};
   }
@@ -12119,7 +12087,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
         const centerY=root.position.y+Math.max(.3,modelHeight*.52);
-        camBase=8.65;camTargetY=centerY;updateCamera();
+        camBase=10.2;camTargetY=centerY;updateCamera();
         if($('#empty'))$('#empty').style.display='none';
         const hint=$('.camera-hint');if(hint)hint.textContent='GESER: KAMERA · CUBIT: ZOOM';
         toast('MAP CLOCK TOWER BERHASIL DIMUAT');
@@ -12135,16 +12103,6 @@ window.addEventListener('DOMContentLoaded',()=>{
   function hookDayNight(){
     $id('clockDay').addEventListener('click',()=>applyDayNight('day'));
     $id('clockNight').addEventListener('click',()=>applyDayNight('night'));
-    $id('clockSound').addEventListener('click',async()=>{
-      try{
-        if(!ambient)createAmbientAudio();
-        audioEnabled=!audioEnabled;
-        if(audioEnabled&&ambient.ctx.state==='suspended')await ambient.ctx.resume();
-        setAmbientAudioMode();
-        const b=$id('clockSound');b.setAttribute('aria-pressed',String(audioEnabled));b.querySelector('span').textContent=audioEnabled?'SUARA ON':'SUARA OFF';
-        toast(audioEnabled?(dayNight==='night'?'SUASANA MALAM AKTIF':'SUARA ANGIN AKTIF'):'SUARA DIMATIKAN');
-      }catch(e){console.error(e);toast('AUDIO TIDAK DAPAT DIAKTIFKAN');}
-    });
   }
 
   function installSceneHooks(){
@@ -12156,6 +12114,7 @@ window.addEventListener('DOMContentLoaded',()=>{
         const radius=camBase*dist,ce=Math.cos(camElevation),se=Math.sin(camElevation);
         camera.position.set(cx+Math.sin(camAzimuth)*ce*radius,targetY+se*radius,cz+Math.cos(camAzimuth)*ce*radius);
         camera.lookAt(cx,targetY,cz);
+        if(skyMesh)skyMesh.position.copy(camera.position);
       };
     }
     if(typeof setGeometry==='function'){
