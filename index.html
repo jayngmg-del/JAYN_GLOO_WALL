@@ -10474,45 +10474,66 @@ function textureFormatInfo(skin){return TEXTURE_FORMATS[Number(skin&&skin.tfmt)]
 function requireAstcFormat(skin){const info=textureFormatInfo(skin);if(info.kind!=='astc')throw new Error('Format '+info.label+' belum didukung oleh editor texture; ekspor dihentikan agar texture tidak menjadi hitam.');return info;}
 function astcMipBytes(w,h,block=8){return Math.ceil(w/block)*Math.ceil(h/block)*16;}
 function astcMipChainBytes(width,height,block=8){let w=width,h=height,total=0,count=0;for(let i=0;i<16;i++){total+=astcMipBytes(w,h,block);count++;if(w===1&&h===1)break;w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));}return{byteLength:total,mipCount:count};}
-// Texture2D serialisasi tidak selalu memakai layout yang sama pada semua pack.
-// PACK 102 memakai field m_CompleteImageSize 64-bit sehingga field setelahnya
-// bergeser 4 byte dibanding layout pack lama. Cari m_StreamData dari nilai
-// offset/size/path yang benar-benar tersimpan, bukan mengunci satu offset.
-function textureStreamDataFields(skin,stream){
+// Layout Texture2D berbeda antarpaket Unity. PACK 102 memakai field
+// completeImageSize yang bergeser dan m_StreamData.offset 64-bit. Paket lama
+// tertentu tetap memakai offset 32-bit. Deteksi kedua bentuk dari pasangan
+// offset/size/path yang benar-benar tersimpan dan cocok dengan node resource.
+function textureResourcePathMatches(path,resourceNames){
+  const clean=v=>String(v||'').replace(/\\/g,'/').split('/').pop().toLowerCase();
+  const value=clean(path);
+  if(!value||! /\.(?:ress|resource)$/i.test(value))return false;
+  if(!Array.isArray(resourceNames)||!resourceNames.length)return true;
+  return resourceNames.some(n=>clean(n)===value);
+}
+function textureStreamDataFields(skin,stream,resourceNames){
   const meta=skin&&skin.fields,w=Number(meta&&meta.w);
   if(!Number.isSafeInteger(w)||w<0)throw new Error('Offset Texture2D '+(skin&&skin.name||'texture')+' tidak valid');
   if(skin._streamFields)return skin._streamFields;
   const formatDelta=Number(meta.fmt)-w-12;
   const preferred=72+(Number.isFinite(formatDelta)?Math.max(0,Math.min(16,formatDelta)):0);
-  if(!stream){return{offset:w+preferred,size:w+preferred+4,pathLength:w+preferred+8,path:w+preferred+12};}
+  if(!stream)return{offset:w+preferred,size:w+preferred+4,pathLength:w+preferred+8,path:w+preferred+12,wide:false};
   const v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
   const expectedOffset=Number(skin.resOff),capacity=Number(skin.resSize);
-  const deltas=[preferred,72,76,80,68,84,88,92,96,100,104,108];
+  const deltas=[preferred,72,76,80,68,84,88,92,96,100,104,108,112,116,120];
   const tried=new Set();
+  const read64=(at)=>{
+    if(at<0||at+8>stream.length)return NaN;
+    const lo=v.getUint32(at,true),hi=v.getUint32(at+4,true);
+    const value=hi*4294967296+lo;
+    return Number.isSafeInteger(value)?value:NaN;
+  };
   for(const delta of deltas){
     if(tried.has(delta))continue;tried.add(delta);
-    const candidate={offset:w+delta,size:w+delta+4,pathLength:w+delta+8,path:w+delta+12};
-    if(candidate.offset<0||candidate.pathLength+4>stream.length)continue;
-    const offset=v.getUint32(candidate.offset,true),size=v.getUint32(candidate.size,true),pathLength=v.getUint32(candidate.pathLength,true);
-    if(!Number.isSafeInteger(pathLength)||pathLength<1||pathLength>2048||candidate.path+pathLength>stream.length)continue;
-    if(offset!==expectedOffset||!Number.isSafeInteger(capacity)||capacity<=0||size<=0||size>capacity)continue;
-    let path='';for(let i=0;i<pathLength;i++)path+=String.fromCharCode(stream[candidate.path+i]);
-    if(!/\.resS$/i.test(path))continue;
-    Object.defineProperty(skin,'_streamFields',{value:candidate,writable:true,configurable:true});
-    return candidate;
+    // Try the modern UInt64 offset layout first: offset(8), size(4),
+    // pathLength(4), UTF-8 path.
+    for(const wide of [true,false]){
+      const candidate=wide
+        ?{offset:w+delta,size:w+delta+8,pathLength:w+delta+12,path:w+delta+16,wide:true}
+        :{offset:w+delta,size:w+delta+4,pathLength:w+delta+8,path:w+delta+12,wide:false};
+      if(candidate.offset<0||candidate.pathLength+4>stream.length)continue;
+      const offset=wide?read64(candidate.offset):v.getUint32(candidate.offset,true);
+      const size=v.getUint32(candidate.size,true),pathLength=v.getUint32(candidate.pathLength,true);
+      if(!Number.isSafeInteger(pathLength)||pathLength<1||pathLength>2048||candidate.path+pathLength>stream.length)continue;
+      if(offset!==expectedOffset||!Number.isSafeInteger(capacity)||capacity<=0||size<=0||size>capacity)continue;
+      let path='';for(let i=0;i<pathLength;i++)path+=String.fromCharCode(stream[candidate.path+i]);
+      if(!textureResourcePathMatches(path,resourceNames))continue;
+      Object.defineProperty(skin,'_streamFields',{value:candidate,writable:true,configurable:true});
+      return candidate;
+    }
   }
-  throw new Error('Tidak menemukan m_StreamData yang cocok dengan offset '+expectedOffset+' dan resource .resS untuk '+(skin.name||'texture'));
+  throw new Error('Tidak menemukan m_StreamData 32/64-bit yang cocok dengan offset '+expectedOffset+' untuk '+(skin.name||'texture'));
 }
-function readTextureStreamData(stream,skin,label='texture'){
-  const f=textureStreamDataFields(skin,stream),v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
-  for(const [name,off] of Object.entries(f))if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Field m_StreamData '+name+' '+label+' berada di luar bundle');
-  const offset=v.getUint32(f.offset,true),size=v.getUint32(f.size,true),pathLength=v.getUint32(f.pathLength,true);
-  if(pathLength>2048||f.path+pathLength>stream.length)throw new Error('Path m_StreamData '+label+' tidak valid');
+function readTextureStreamData(stream,skin,label='texture',resourceNames){
+  const f=textureStreamDataFields(skin,stream,resourceNames),v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  for(const name of ['offset','size','pathLength','path']){const off=f[name],extra=name==='offset'&&f.wide?8:4;if(!Number.isSafeInteger(off)||off<0||off+extra>stream.length)throw new Error('Field m_StreamData '+name+' '+label+' berada di luar bundle');}
+  const offset=f.wide?(v.getUint32(f.offset,true)+v.getUint32(f.offset+4,true)*4294967296):v.getUint32(f.offset,true);
+  const size=v.getUint32(f.size,true),pathLength=v.getUint32(f.pathLength,true);
+  if(!Number.isSafeInteger(offset)||pathLength<1||pathLength>2048||f.path+pathLength>stream.length)throw new Error('Path m_StreamData '+label+' tidak valid');
   let path='';for(let i=0;i<pathLength;i++)path+=String.fromCharCode(stream[f.path+i]);
-  if(!/\.resS$/i.test(path))throw new Error('Resource path '+label+' bukan file .resS');
+  if(!textureResourcePathMatches(path,resourceNames))throw new Error('Resource path '+label+' tidak cocok dengan node .resS/.resource');
   return{offset,size,path,fields:f};
 }
-function validateTextureHeader(stream,skin,label='texture'){
+function validateTextureHeader(stream,skin,label='texture',bundleInfo){
   const f=skin&&skin.fields;if(!f)throw new Error('Metadata header '+label+' tidak lengkap');
   const fields=['w','h','cs','fmt','mip'];
   for(const key of fields){const off=Number(f[key]);if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Header '+label+' ('+key+') berada di luar bundle');}
@@ -10530,8 +10551,9 @@ function validateTextureHeader(stream,skin,label='texture'){
   if(firstMip>capacity||firstMip>dataSize)throw new Error('Mip utama '+label+' tidak lengkap');
   if(chain.mipCount!==mipCount||chain.byteLength>capacity||chain.byteLength!==dataSize)
     throw new Error('Header texture '+label+' tidak konsisten: '+width+'x'+height+', '+info.label+', '+mipCount+' mip, '+dataSize+' byte');
-  const streamData=readTextureStreamData(stream,skin,label);
-  if(streamData.offset!==Number(skin.resOff))throw new Error('Offset m_StreamData '+label+' tidak cocok dengan lokasi .resS');
+  const resourceNames=Array.isArray(bundleInfo&&bundleInfo.nodes)?bundleInfo.nodes.map(n=>n&&n[3]).filter(Boolean):null;
+  const streamData=readTextureStreamData(stream,skin,label,resourceNames);
+  if(streamData.offset!==Number(skin.resOff))throw new Error('Offset m_StreamData '+label+' tidak cocok dengan metadata resource');
   if(streamData.size<dataSize||streamData.size>capacity)throw new Error('Ukuran m_StreamData '+label+' tidak cocok dengan completeImageSize');
   // Refresh the catalogue record from the actual serialized header so all
   // later preview, resize, swap, and export steps use live values.
@@ -10539,18 +10561,24 @@ function validateTextureHeader(stream,skin,label='texture'){
   return{width,height,dataSize,format,mipCount,firstMip,chainBytes:chain.byteLength,info,streamData};
 }
 function getTexturePayload(bundle,skin,label='texture'){
-  const header=validateTextureHeader(bundle.stream,skin,label);
-  const resS=bundle.info.nodes.find(n=>n[3].endsWith('.resS'));
-  if(!resS)throw new Error('Resource texture '+label+' tidak ditemukan');
-  const resourceStart=Number(resS[0]),resourceSize=Number(resS[1]);
-  const offset=resourceStart+Number(skin.resOff),capacity=Number(skin.resSize);
+  const header=validateTextureHeader(bundle.stream,skin,label,bundle.info);
+  const clean=v=>String(v||'').replace(/\\/g,'/').split('/').pop().toLowerCase();
+  const pathName=clean(header.streamData.path);
+  let resourceNode=bundle.info.nodes.find(n=>n&&clean(n[3])===pathName);
+  if(!resourceNode){
+    const matches=bundle.info.nodes.filter(n=>n&&/\.(?:ress|resource)$/i.test(String(n[3]||''))&&pathName.endsWith(clean(n[3])));
+    if(matches.length===1)resourceNode=matches[0];
+  }
+  if(!resourceNode)throw new Error('Node resource '+header.streamData.path+' untuk '+label+' tidak ditemukan');
+  const resourceStart=Number(resourceNode[0]),resourceSize=Number(resourceNode[1]);
+  const offset=resourceStart+Number(header.streamData.offset),capacity=Number(skin.resSize);
   if(!Number.isSafeInteger(resourceStart)||resourceStart<0||!Number.isSafeInteger(resourceSize)||resourceSize<=0||
      !Number.isSafeInteger(offset)||offset<resourceStart||!Number.isSafeInteger(capacity)||capacity<=0||
      offset+capacity>resourceStart+resourceSize||offset+capacity>bundle.stream.length)
-    throw new Error('Offset data '+label+' berada di luar batas resource .resS');
+    throw new Error('Offset data '+label+' berada di luar batas node '+resourceNode[3]);
   const data=bundle.stream.subarray(offset,offset+header.firstMip);
   if(data.length!==header.firstMip)throw new Error('Data mip utama '+label+' terpotong');
-  return{offset,capacity,data,header,resS,streamData:header.streamData};
+  return{offset,capacity,data,header,resS:resourceNode,streamData:header.streamData};
 }
 const MODEL_THUMB_FALLBACK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#29213a"/><stop offset="1" stop-color="#0c0a12"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><path d="M82 204 150 82l68 122Z" fill="none" stroke="#9d8abf" stroke-width="5" opacity=".6"/><circle cx="150" cy="160" r="27" fill="none" stroke="#bba9dc" stroke-width="4" opacity=".65"/><text x="150" y="250" fill="#cfc3e2" font-size="18" font-family="Arial" text-anchor="middle">PREVIEW TIDAK TERSEDIA</text></svg>');
 function setThumbFallback(imgEl){imgEl.src=MODEL_THUMB_FALLBACK;imgEl.classList.add('thumb-fallback');imgEl.alt='Preview model tidak tersedia';}
