@@ -11126,7 +11126,7 @@ function setGeometry(meshMeta){
   // Batas dimensi maksimum 0,30 unit map agar model seukuran penghuni rumah.
   const boundsSize=g.boundingBox?g.boundingBox.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);
   const maxDimension=Math.max(boundsSize.x,boundsSize.y,boundsSize.z,1e-4);
-  const scale=.30/maxDimension;
+  const scale=.22/maxDimension;
   root.scale.setScalar(scale);
   // Titik terbawah model tetap menyentuh lantai setelah diskalakan.
   const minY=g.boundingBox?g.boundingBox.min.y:-maxDimension*.5;
@@ -12052,7 +12052,9 @@ window.addEventListener('DOMContentLoaded',()=>{
       root.position.z+=(rightZ*x+forwardZ*(-y))*speed;
       root.position.x=clamp(root.position.x,mapBounds.minX,mapBounds.maxX);
       root.position.z=clamp(root.position.z,mapBounds.minZ,mapBounds.maxZ);
-      userMovedModel=true;groundSnap(); // kamera tetap di tempat agar perpindahan model terlihat jelas di atas map
+      userMovedModel=true;
+      groundSnap();
+      updateCamera(); // pertahankan jarak kamera di belakang model selama analog digerakkan
     };
     window.__clocktowerResetMove=function(){disableMove(false);userMovedModel=false;if(mapReady&&root){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;groundSnap();updateCamera();}};
   }
@@ -12088,19 +12090,15 @@ window.addEventListener('DOMContentLoaded',()=>{
           let best=null,bestArea=0;mapRoot.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),v=new THREE.Vector3();b.getSize(v);const area=v.x*v.z;if(area>bestArea){bestArea=area;best=o;}}});mapGround=best;
         }
         mapRaycaster=new THREE.Raycaster();
-        // Letakkan model di lantai terbuka tepat di sisi tower, bukan di titik tengah map.
-        // Posisi dihitung dari bounding box Tower_01 agar konsisten dengan ukuran/orientasi GLB.
+        // Titik spawn mengikuti posisi penanda pada screenshot pengguna:
+        // plaza di sisi kiri area dasar Clock Tower, bukan titik tengah map.
+        // Jarak 0.452 unit dari pusat tower dipakai agar posisi konsisten dengan map GLB ini.
         mapRoot.updateMatrixWorld(true);
         const towerMesh=mapRoot.getObjectByName('Tower_01_LOD0_0_Material.002_0');
         if(towerMesh){
           const towerBox=new THREE.Box3().setFromObject(towerMesh);
-          const towerSize=towerBox.getSize(new THREE.Vector3());
           const towerCenter=towerBox.getCenter(new THREE.Vector3());
-          mapSpawn={
-            x:towerBox.min.x-Math.max(.32,towerSize.x*1.15),
-            z:towerCenter.z,
-            y:0
-          };
+          mapSpawn={x:towerCenter.x-.452,z:towerCenter.z,y:0};
         }
         // Snap ke permukaan lantai terdekat agar model tidak melayang/menembus map.
         if(!userMovedModel){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;}
@@ -12109,8 +12107,14 @@ window.addEventListener('DOMContentLoaded',()=>{
         if(floorGroup)floorGroup.visible=false;
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
-        const centerY=root.position.y;
-        camBase=8.4;camTargetY=centerY;updateCamera();
+        camBase=1.08;
+        camAzimuth=0;
+        camElevation=.16;
+        dist=1;
+        camera.fov=42;
+        camera.updateProjectionMatrix();
+        camTargetY=root.position.y+Math.max(.05,modelHeight*.54);
+        updateCamera();
         if($('#empty'))$('#empty').style.display='none';
         const hint=$('.camera-hint');if(hint)hint.textContent='GESER: KAMERA · CUBIT: ZOOM';
         toast('MAP CLOCK TOWER BERHASIL DIMUAT');
@@ -12133,9 +12137,18 @@ window.addEventListener('DOMContentLoaded',()=>{
       updateCamera=function(){
         if(!camera)return;
         const cx=root?root.position.x:0,cz=root?root.position.z:0;
-        const targetY=root?root.position.y:camTargetY;
-        const radius=camBase*dist,ce=Math.cos(camElevation),se=Math.sin(camElevation);
-        camera.position.set(cx+Math.sin(camAzimuth)*ce*radius,targetY+se*radius,cz+Math.cos(camAzimuth)*ce*radius);
+        const targetY=root
+          ?root.position.y+Math.max(.05,modelHeight*.54)
+          :camTargetY;
+        const radius=Math.max(.55,camBase*dist),ce=Math.cos(camElevation),se=Math.sin(camElevation);
+        // Third-person: kamera berada dekat di belakang dan sedikit di atas model.
+        // Offset dipertahankan terhadap root sehingga kamera mengikuti setiap perpindahan analog.
+        const cameraY=targetY+se*radius+Math.max(.035,modelHeight*.25);
+        camera.position.set(
+          cx+Math.sin(camAzimuth)*ce*radius,
+          cameraY,
+          cz+Math.cos(camAzimuth)*ce*radius
+        );
         camera.lookAt(cx,targetY,cz);
         if(skyMesh)skyMesh.position.copy(camera.position);
       };
@@ -12150,6 +12163,15 @@ window.addEventListener('DOMContentLoaded',()=>{
           groundSnap();updateCamera();
         }
       };
+    }
+    if(typeof selectSkin==='function'&&!window.__clocktowerSelectWrapped){
+      const originalSelectSkin=selectSkin;
+      selectSkin=async function(...args){
+        // Setiap model yang dipilih kembali ke titik spawn yang ditunjukkan pengguna.
+        userMovedModel=false;
+        return await originalSelectSkin.apply(this,args);
+      };
+      window.__clocktowerSelectWrapped=true;
     }
     updateWeatherFrame=function(dt,elapsed){
       updateAmbientLighting(dt);
