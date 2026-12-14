@@ -281,6 +281,44 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   .photo-tool{width:38px;height:38px}
   .photo-tool-actions{flex-direction:column}
 }
+
+/* Clock Tower environment and on-stage movement controls */
+.clocktower-mode-bar{position:absolute;right:10px;top:10px;z-index:12;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid rgba(218,231,255,.18);border-radius:11px;background:rgba(7,13,23,.56);backdrop-filter:blur(10px);box-shadow:0 5px 18px rgba(0,0,0,.2)}
+.clock-mode-btn{min-height:27px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:rgba(230,239,255,.72);font-size:7px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.clock-mode-btn.active{background:linear-gradient(135deg,rgba(144,203,240,.34),rgba(104,155,201,.22));border-color:rgba(190,224,255,.28);color:#fff;box-shadow:0 0 12px rgba(114,177,220,.15)}
+.clock-mode-btn.sound{min-width:64px;color:#dce9f8}
+.clock-mode-btn.sound[aria-pressed="true"]{background:rgba(113,175,144,.20);border-color:rgba(155,220,181,.3);color:#e6fff0}
+.clocktower-credit{position:absolute;top:45px;right:12px;z-index:5;color:rgba(226,237,250,.55);font-size:6px;letter-spacing:.10em;text-shadow:0 1px 5px rgba(0,0,0,.7);pointer-events:auto;text-decoration:none}
+.model-move-controls{position:absolute;right:10px;bottom:48px;z-index:14;display:flex;gap:5px;align-items:center}
+.move-model-btn{font-size:7px;letter-spacing:.08em;min-height:29px;padding:6px 9px;background:rgba(7,13,23,.70);border-color:rgba(197,222,247,.24);color:#e7f2ff}
+.move-model-btn.on{background:rgba(63,128,177,.45);border-color:rgba(183,224,255,.52);color:#fff}
+.move-lock-btn{width:29px;height:29px;min-width:29px;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;letter-spacing:0;border-color:rgba(255,160,160,.48);background:rgba(85,24,32,.72);color:#ffdede}
+.model-joystick{position:absolute;left:12px;bottom:12px;z-index:16;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+.model-joystick[hidden],.move-lock-btn[hidden]{display:none!important}
+.joystick-ring{width:94px;height:94px;border-radius:50%;border:1px solid rgba(220,237,255,.42);background:radial-gradient(circle at 35% 28%,rgba(208,231,255,.18),rgba(10,22,36,.58) 70%);box-shadow:inset 0 0 18px rgba(160,207,244,.10),0 5px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;position:relative;touch-action:none}
+.joystick-ring:before,.joystick-ring:after{content:"";position:absolute;background:rgba(220,237,255,.14);pointer-events:none}
+.joystick-ring:before{width:1px;height:70%;left:50%;top:15%}.joystick-ring:after{height:1px;width:70%;left:15%;top:50%}
+.joystick-knob{width:37px;height:37px;border-radius:50%;border:1px solid rgba(235,246,255,.7);background:radial-gradient(circle at 32% 28%,rgba(245,251,255,.88),rgba(112,169,211,.74) 48%,rgba(30,66,99,.92));box-shadow:0 3px 12px rgba(0,0,0,.42);position:relative;z-index:1;transform:translate(0,0);pointer-events:none}
+.model-joystick>span{font-size:6px;letter-spacing:.13em;color:rgba(226,239,255,.82);text-shadow:0 1px 5px #000}
+.stage{height:clamp(330px,48dvh,430px)}
+@media(max-width:520px){.stage{height:clamp(310px,43dvh,370px)}}
+.edit-live-preview .stage,.edit-live-preview .stage.in-editor-preview{height:clamp(205px,34dvh,265px)}
+.stage.move-active .camera-hint{display:none}
+.stage.move-active #viewer{cursor:default}
+.stage.move-locked .move-model-btn{border-color:rgba(255,188,188,.4)}
+@media(max-width:520px){
+ .clocktower-mode-bar{top:8px;right:8px;gap:2px;padding:3px}
+ .clock-mode-btn{min-height:25px;padding:4px 6px;font-size:6.5px}
+ .clock-mode-btn.sound{min-width:55px}
+ .clocktower-credit{top:39px;right:9px;font-size:5px}
+ .model-move-controls{right:8px;bottom:45px}
+ .move-model-btn{font-size:6px;padding:5px 7px;min-height:27px}
+ .move-lock-btn{width:27px;height:27px;min-width:27px}
+ .model-joystick{left:9px;bottom:9px}
+ .joystick-ring{width:86px;height:86px}
+ .joystick-knob{width:34px;height:34px}
+}
+
 </style>
 
 <style id="jg-editor-layout-repair">
@@ -445,6 +483,20 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
     <div class="stage-tools">
       <button type="button" class="chip" id="btnFront">RESET KAMERA</button>
       <button type="button" class="chip" id="btnRot">ORBIT</button>
+    </div>
+    <div class="clocktower-mode-bar" aria-label="Mode lingkungan">
+      <button type="button" class="clock-mode-btn active" id="clockDay" aria-pressed="true">SIANG</button>
+      <button type="button" class="clock-mode-btn" id="clockNight" aria-pressed="false">MALAM</button>
+      <button type="button" class="clock-mode-btn sound" id="clockSound" aria-pressed="false" title="Aktifkan suara suasana">♫ <span>SUARA OFF</span></button>
+    </div>
+    <a class="clocktower-credit" href="https://sketchfab.com/3d-models/free-fire-clocktower-3d-model-by-rs-ratul-70c66345c0b745f98972eaff255a494b" target="_blank" rel="noopener noreferrer" aria-label="Atribusi map Clock Tower oleh RS Ratul, lisensi Creative Commons Attribution 4.0">CLOCK TOWER MAP · RS RATUL · CC BY 4.0</a>
+    <div class="model-move-controls">
+      <button type="button" class="chip move-model-btn" id="moveModelBtn" aria-pressed="false">↕ PINDAHKAN MODEL</button>
+      <button type="button" class="chip move-lock-btn" id="moveLockBtn" aria-label="Kunci posisi model" title="Kunci posisi model" hidden>X</button>
+    </div>
+    <div class="model-joystick" id="modelJoystick" hidden aria-label="Analog pemindah model">
+      <div class="joystick-ring"><div class="joystick-knob" id="joystickKnob"></div></div>
+      <span>GESER MODEL</span>
     </div>
   </div>
   <div class="body">
@@ -11793,6 +11845,360 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnRot').addEventListener('click',()=>{state.autoRot=!state.autoRot;$('#btnRot').classList.toggle('on',state.autoRot)});
   ['#closeModel','#closeEdit','#closeVersion','#closeGuide'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
 });
+
+
+
+/* Clock Tower map, day/night lighting, static night stars, local ambience and analog model movement. */
+(function(){
+  const MAP_URL='clocktower_map.glb';
+  let mapReady=false, mapRoot=null, mapGround=null, mapRaycaster=null;
+  let mapSpawn={x:-1.329,z:-0.238,y:0.405}, mapBounds={minX:-3.2,maxX:3.2,minZ:-4.25,maxZ:4.25};
+  let userMovedModel=false, moveActive=false, moveLocked=false;
+  let joy={x:0,y:0,pointer:null,centerX:0,centerY:0};
+  let skyMesh=null, skyCanvas=null, skyTexture=null, stars=null, starsMaterial=null, upperClouds=[];
+  let dayNight='day', ambient=null, audioEnabled=false;
+
+  const $id=id=>document.getElementById(id);
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+  function setSkyPalette(mode){
+    if(!skyCanvas||!skyTexture)return;
+    const ctx=skyCanvas.getContext('2d');
+    const g=ctx.createLinearGradient(0,0,0,512);
+    if(mode==='night'){
+      g.addColorStop(0,'#050b18');g.addColorStop(.42,'#0b1830');g.addColorStop(.76,'#152842');g.addColorStop(1,'#24364a');
+    }else{
+      g.addColorStop(0,'#4e91c4');g.addColorStop(.38,'#79b4dc');g.addColorStop(.72,'#a9d2e6');g.addColorStop(1,'#d9e9e9');
+    }
+    ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
+    if(mode==='night'){
+      const horizon=ctx.createLinearGradient(0,350,0,512);
+      horizon.addColorStop(0,'rgba(69,91,119,0)');horizon.addColorStop(1,'rgba(63,83,106,.22)');
+      ctx.fillStyle=horizon;ctx.fillRect(0,350,512,162);
+    }
+    skyTexture.needsUpdate=true;
+  }
+
+  function makeStars(){
+    if(!scene||stars)return;
+    const positions=[];
+    let seed=74021;
+    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+    for(let i=0;i<58;i++){
+      const radius=18+rand()*13;
+      const az=rand()*Math.PI*2;
+      const elev=.22+rand()*1.12;
+      positions.push(Math.sin(az)*Math.cos(elev)*radius,Math.sin(elev)*radius,Math.cos(az)*Math.cos(elev)*radius);
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    starsMaterial=new THREE.PointsMaterial({color:0xeaf2ff,size:.055,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true,fog:false});
+    stars=new THREE.Points(geo,starsMaterial);stars.frustumCulled=false;stars.renderOrder=2;scene.add(stars);
+  }
+
+  function makeSky(){
+    if(!scene||skyMesh)return;
+    skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=512;
+    skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.generateMipmaps=false;
+    const geo=new THREE.SphereGeometry(70,32,22);
+    const material=new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false});
+    skyMesh=new THREE.Mesh(geo,material);skyMesh.position.y=0;skyMesh.renderOrder=-10;scene.add(skyMesh);
+    setSkyPalette('day');makeStars();
+  }
+
+  function setupCloudHorizon(){
+    if(!scene)return;
+    // Reuse the old soft cloud texture and move the cloud band closer to the map edges.
+    (weatherClouds||[]).forEach((c,i)=>{
+      c.radius=6.9+(i%7)*.30;
+      c.baseY=2.35+(i%6)*.16;
+      c.width=4.7+(i%5)*.55;c.height=1.55+(i%4)*.25;
+      c.speed=(i%2?1:-1)*(.0010+(i%5)*.0002);
+      c.sprite.scale.set(c.width,c.height,1);
+      c.sprite.position.set(Math.sin(c.angle)*c.radius,c.baseY,Math.cos(c.angle)*c.radius);
+      c.sprite.material.depthWrite=false;
+    });
+    if(weatherFogWall)weatherFogWall.visible=false;
+    if(weatherNearFogMaterial)weatherNearFogMaterial.opacity=0;
+    if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
+
+    const cloudMap=weatherCloudMaterial&&weatherCloudMaterial.map;
+    if(cloudMap){
+      const mat=new THREE.SpriteMaterial({map:cloudMap,color:0xf0f4fa,transparent:true,opacity:.15,depthWrite:false,fog:false});
+      for(let i=0;i<18;i++){
+        const angle=(i/18)*Math.PI*2+.16;
+        const radius=8.1+(i%4)*.40;
+        const sprite=new THREE.Sprite(mat);
+        const w=4.3+(i%5)*.55,h=1.25+(i%3)*.26;
+        sprite.scale.set(w,h,1);
+        sprite.position.set(Math.sin(angle)*radius,4.0+(i%4)*.42,Math.cos(angle)*radius);
+        scene.add(sprite);
+        upperClouds.push({sprite,angle,radius,baseY:sprite.position.y,speed:(i%2?1:-1)*(.00045+(i%4)*.00012)});
+      }
+    }
+  }
+
+  function setAmbientAudioMode(){
+    if(!ambient)return;
+    const t=ambient.ctx.currentTime;
+    const wind=dayNight==='day'?.055:.025;
+    ambient.windGain.gain.setTargetAtTime(audioEnabled?wind:0,t,.22);
+    ambient.cricketGain.gain.setTargetAtTime(audioEnabled&&dayNight==='night'?.006:0,t,.22);
+  }
+
+  function createAmbientAudio(){
+    if(ambient)return ambient;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)throw new Error('Audio Web tidak tersedia di browser ini');
+    const ctx=new AC();
+    const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+    const channel=buffer.getChannelData(0);
+    let seed=1219;
+    for(let i=0;i<channel.length;i++){
+      seed=(seed*1103515245+12345)>>>0;
+      const n=(seed/4294967295)*2-1;
+      channel[i]=n*.22;
+    }
+    const noise=ctx.createBufferSource();noise.buffer=buffer;noise.loop=true;
+    const windFilter=ctx.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=560;windFilter.Q.value=.35;
+    const windGain=ctx.createGain();windGain.gain.value=0;
+    noise.connect(windFilter);windFilter.connect(windGain);windGain.connect(ctx.destination);noise.start();
+
+    // Soft continuous cricket chorus: fixed tones with gentle, non-flashing amplitude modulation.
+    const cricketOsc=ctx.createOscillator();cricketOsc.type='sine';cricketOsc.frequency.value=4180;
+    const cricketTone2=ctx.createOscillator();cricketTone2.type='sine';cricketTone2.frequency.value=4360;
+    const cricketGain=ctx.createGain();cricketGain.gain.value=0;
+    const cricketFilter=ctx.createBiquadFilter();cricketFilter.type='highpass';cricketFilter.frequency.value=3200;
+    cricketOsc.connect(cricketFilter);cricketTone2.connect(cricketFilter);cricketFilter.connect(cricketGain);cricketGain.connect(ctx.destination);
+    cricketOsc.start();cricketTone2.start();
+    const lfo=ctx.createOscillator(),lfoGain=ctx.createGain();lfo.frequency.value=4.4;lfoGain.gain.value=.0016;lfo.connect(lfoGain);lfoGain.connect(cricketGain.gain);lfo.start();
+    ambient={ctx,noise,windGain,cricketOsc,cricketTone2,cricketGain,lfo,lfoGain};
+    return ambient;
+  }
+
+  function applyDayNight(mode,instant=false){
+    dayNight=mode==='night'?'night':'day';
+    if(!scene||!hemiLight||!sunLight||!fillLight)return;
+    const night=dayNight==='night';
+    const target={
+      hemi:night?.40:1.18,
+      sun:night?.25:1.55,
+      fill:night?.30:.34,
+      hemiSky:night?new THREE.Color(0x58749e):new THREE.Color(0xe0f1ff),
+      hemiGround:night?new THREE.Color(0x141b2c):new THREE.Color(0x59616a),
+      sunColor:night?new THREE.Color(0x91b7e8):new THREE.Color(0xffe4bd),
+      fillColor:night?new THREE.Color(0x718bc0):new THREE.Color(0xc8d8ee),
+      fog:night?new THREE.Color(0x16243a):new THREE.Color(0xaecbd8),
+      cloud:night?new THREE.Color(0x8395b2):new THREE.Color(0xf5f7f5),
+      cloudOpacity:night?.22:.34
+    };
+    if(instant){
+      hemiLight.intensity=target.hemi;hemiLight.color.copy(target.hemiSky);hemiLight.groundColor.copy(target.hemiGround);
+      sunLight.intensity=target.sun;sunLight.color.copy(target.sunColor);fillLight.intensity=target.fill;fillLight.color.copy(target.fillColor);
+      if(scene.fog){scene.fog.color.copy(target.fog);scene.fog.density=night?.009:.006;}
+    }
+    window.__clocktowerTarget=target;
+    setSkyPalette(dayNight);
+    if(starsMaterial)starsMaterial.opacity=night?.88:0;
+    if(stars)stars.visible=night;
+    if(weatherCloudMaterial){weatherCloudMaterial.color.copy(target.cloud);weatherCloudMaterial.opacity=target.cloudOpacity;}
+    upperClouds.forEach(c=>{c.sprite.material.color.copy(target.cloud);c.sprite.material.opacity=night?.12:.15;});
+    if(weatherSunGroup)weatherSunGroup.visible=!night;
+    if(weatherSunDiscMaterial)weatherSunDiscMaterial.opacity=night?0:.16;
+    if(weatherSunHaloMaterial)weatherSunHaloMaterial.opacity=night?0:.12;
+    const dayBtn=$id('clockDay'),nightBtn=$id('clockNight');
+    dayBtn.classList.toggle('active',!night);nightBtn.classList.toggle('active',night);
+    dayBtn.setAttribute('aria-pressed',String(!night));nightBtn.setAttribute('aria-pressed',String(night));
+    setAmbientAudioMode();
+  }
+
+  function updateAmbientLighting(dt){
+    const t=window.__clocktowerTarget;if(!t||!hemiLight)return;
+    const k=1-Math.exp(-dt*1.15);
+    hemiLight.intensity+=(t.hemi-hemiLight.intensity)*k;
+    hemiLight.color.lerp(t.hemiSky,k);hemiLight.groundColor.lerp(t.hemiGround,k);
+    sunLight.intensity+=(t.sun-sunLight.intensity)*k;sunLight.color.lerp(t.sunColor,k);
+    fillLight.intensity+=(t.fill-fillLight.intensity)*k;fillLight.color.lerp(t.fillColor,k);
+    if(scene.fog){scene.fog.color.lerp(t.fog,k);scene.fog.density+=( (dayNight==='night'?.009:.006)-scene.fog.density)*k;}
+  }
+
+  function groundSnap(){
+    if(!mapReady||!root||!mapRaycaster||!mapGround)return;
+    mapRoot.updateMatrixWorld(true);
+    const origin=new THREE.Vector3(root.position.x,12,root.position.z);
+    mapRaycaster.set(origin,new THREE.Vector3(0,-1,0));
+    const hits=mapRaycaster.intersectObject(mapGround,true);
+    if(hits.length)root.position.y=hits[0].point.y+.028;
+  }
+
+  function setupMapMovement(){
+    const moveBtn=$id('moveModelBtn'),lockBtn=$id('moveLockBtn'),joystick=$id('modelJoystick'),knob=$id('joystickKnob'),stage=$id('mainStage');
+    const stopJoy=()=>{joy.x=0;joy.y=0;joy.pointer=null;knob.style.transform='translate(0px,0px)';};
+    function enableMove(){
+      if(!mapReady||!state.sel){toast('PILIH MODEL DAHULU');return;}
+      moveActive=true;moveLocked=false;moveBtn.textContent='↕ PINDAHKAN MODEL';moveBtn.classList.add('on');moveBtn.setAttribute('aria-pressed','true');
+      lockBtn.hidden=false;joystick.hidden=false;stage.classList.add('move-active');stage.classList.remove('move-locked');
+      toast('ANALOG AKTIF · SERET BULATAN UNTUK PINDAHKAN MODEL');
+    }
+    function disableMove(locked){
+      moveActive=false;moveLocked=!!locked;stopJoy();joystick.hidden=true;
+      moveBtn.textContent=locked?'MODEL TERKUNCI':'↕ PINDAHKAN MODEL';moveBtn.classList.toggle('on',moveLocked);moveBtn.setAttribute('aria-pressed',String(moveLocked));
+      lockBtn.hidden=true;stage.classList.remove('move-active');stage.classList.toggle('move-locked',moveLocked);
+      if(locked)toast('POSISI MODEL DIKUNCI');
+    }
+    moveBtn.addEventListener('click',()=>{
+      if(moveActive){disableMove(false);toast('MODE PINDAH DIMATIKAN');return;}
+      if(moveLocked){moveLocked=false;stage.classList.remove('move-locked');}
+      enableMove();
+    });
+    lockBtn.addEventListener('click',()=>{if(moveActive)disableMove(true);});
+    const ring=joystick.querySelector('.joystick-ring');
+    function updateJoy(e){
+      const rect=ring.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+      const max=rect.width*.34,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),ratio=len>max?max/len:1;
+      const px=dx*ratio,py=dy*ratio;joy.x=clamp(px/max,-1,1);joy.y=clamp(py/max,-1,1);
+      knob.style.transform=`translate(${px}px,${py}px)`;
+    }
+    ring.addEventListener('pointerdown',e=>{
+      if(!moveActive||moveLocked)return;e.preventDefault();joy.pointer=e.pointerId;
+      try{ring.setPointerCapture(e.pointerId)}catch(_){}updateJoy(e);
+    });
+    ring.addEventListener('pointermove',e=>{if(e.pointerId!==joy.pointer)return;e.preventDefault();updateJoy(e);});
+    const end=e=>{if(e.pointerId===joy.pointer){stopJoy();e.preventDefault();}};
+    ring.addEventListener('pointerup',end);ring.addEventListener('pointercancel',end);ring.addEventListener('lostpointercapture',end);
+    window.__clocktowerMoveStep=function(dt){
+      if(!moveActive||moveLocked||!root||(!joy.x&&!joy.y))return;
+      const len=Math.hypot(joy.x,joy.y);if(len<.04)return;
+      const x=joy.x/Math.max(1,len),y=joy.y/Math.max(1,len),speed=1.55*dt;
+      const rightX=Math.cos(camAzimuth),rightZ=-Math.sin(camAzimuth);
+      const forwardX=-Math.sin(camAzimuth),forwardZ=-Math.cos(camAzimuth);
+      root.position.x+=(rightX*x+forwardX*(-y))*speed;
+      root.position.z+=(rightZ*x+forwardZ*(-y))*speed;
+      root.position.x=clamp(root.position.x,mapBounds.minX,mapBounds.maxX);
+      root.position.z=clamp(root.position.z,mapBounds.minZ,mapBounds.maxZ);
+      userMovedModel=true;groundSnap();updateCamera();
+    };
+    window.__clocktowerResetMove=function(){disableMove(false);userMovedModel=false;if(mapReady&&root){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;groundSnap();updateCamera();}};
+  }
+
+  function loadClockTowerMap(){
+    if(!scene||!root)return;
+    if(!THREE.GLTFLoader){toast('GLTF LOADER TIDAK TERSEDIA');return;}
+    toast('MEMUAT MAP CLOCK TOWER');
+    const loader=new THREE.GLTFLoader();
+    loader.load(MAP_URL,gltf=>{
+      try{
+        const model=gltf.scene;model.updateMatrixWorld(true);
+        const box=new THREE.Box3().setFromObject(model);
+        const size=new THREE.Vector3(),center=new THREE.Vector3();box.getSize(size);box.getCenter(center);
+        if(!Number.isFinite(size.x)||size.x<1||!Number.isFinite(size.z)||size.z<1)throw new Error('Dimensi map tidak valid');
+        mapRoot=new THREE.Group();mapRoot.name='ClockTowerMapRoot';mapRoot.add(model);
+        const scale=.075;
+        mapRoot.scale.setScalar(scale);
+        mapRoot.position.set(-center.x*scale,-box.min.y*scale-.028,-center.z*scale);
+        mapRoot.traverse(obj=>{
+          if(!obj.isMesh)return;obj.castShadow=true;obj.receiveShadow=true;
+          if(obj.material){
+            const mats=Array.isArray(obj.material)?obj.material:[obj.material];
+            mats.forEach(m=>{m.needsUpdate=true;});
+          }
+        });
+        scene.add(mapRoot);mapReady=true;
+        mapSpawn={x:-center.x*scale,z:-center.z*scale,y:0.4};
+        mapBounds={minX:-size.x*scale*.42,maxX:size.x*scale*.42,minZ:-size.z*scale*.42,maxZ:size.z*scale*.42};
+        const names=[];mapRoot.traverse(o=>{if(o.isMesh&&o.name)names.push(o.name);});
+        mapGround=mapRoot.getObjectByName('Base_02_LOD0_0_Material.030_0')||mapRoot.getObjectByName('Base_02_LOD0_0');
+        if(!mapGround){
+          let best=null,bestArea=0;mapRoot.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),v=new THREE.Vector3();b.getSize(v);const area=v.x*v.z;if(area>bestArea){bestArea=area;best=o;}}});mapGround=best;
+        }
+        mapRaycaster=new THREE.Raycaster();
+        // Place the selected model on the broad terrain surface near the map centre.
+        if(!userMovedModel){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;}
+        groundSnap();
+        // Use map as the floor; model shadows now fall onto the actual map mesh.
+        if(floorGroup)floorGroup.visible=false;
+        if(floorShadow)floorShadow.visible=false;
+        setupCloudHorizon();makeSky();
+        const centerY=root.position.y+Math.max(.3,modelHeight*.52);
+        camBase=8.65;camTargetY=centerY;updateCamera();
+        if($('#empty'))$('#empty').style.display='none';
+        const hint=$('.camera-hint');if(hint)hint.textContent='GESER: KAMERA · CUBIT: ZOOM';
+        toast('MAP CLOCK TOWER BERHASIL DIMUAT');
+      }catch(err){console.error('Clock Tower map setup:',err);toast('MAP GAGAL DIATUR: '+err.message);}
+    },xhr=>{
+      if(xhr&&xhr.total&&xhr.loaded){const pct=Math.round(xhr.loaded/xhr.total*100);if(pct%25===0)console.info('Clock Tower map',pct+'%');}
+    },err=>{
+      console.error('Clock Tower map load:',err);
+      toast('MAP TIDAK DITEMUKAN · PASTIKAN clocktower_map.glb DI FOLDER YANG SAMA');
+    });
+  }
+
+  function hookDayNight(){
+    $id('clockDay').addEventListener('click',()=>applyDayNight('day'));
+    $id('clockNight').addEventListener('click',()=>applyDayNight('night'));
+    $id('clockSound').addEventListener('click',async()=>{
+      try{
+        if(!ambient)createAmbientAudio();
+        audioEnabled=!audioEnabled;
+        if(audioEnabled&&ambient.ctx.state==='suspended')await ambient.ctx.resume();
+        setAmbientAudioMode();
+        const b=$id('clockSound');b.setAttribute('aria-pressed',String(audioEnabled));b.querySelector('span').textContent=audioEnabled?'SUARA ON':'SUARA OFF';
+        toast(audioEnabled?(dayNight==='night'?'SUASANA MALAM AKTIF':'SUARA ANGIN AKTIF'):'SUARA DIMATIKAN');
+      }catch(e){console.error(e);toast('AUDIO TIDAK DAPAT DIAKTIFKAN');}
+    });
+  }
+
+  function installSceneHooks(){
+    if(typeof updateCamera==='function'){
+      updateCamera=function(){
+        if(!camera)return;
+        const cx=root?root.position.x:0,cz=root?root.position.z:0;
+        const targetY=root?root.position.y+Math.max(.3,modelHeight*.48):camTargetY;
+        const radius=camBase*dist,ce=Math.cos(camElevation),se=Math.sin(camElevation);
+        camera.position.set(cx+Math.sin(camAzimuth)*ce*radius,targetY+se*radius,cz+Math.cos(camAzimuth)*ce*radius);
+        camera.lookAt(cx,targetY,cz);
+      };
+    }
+    if(typeof setGeometry==='function'){
+      const original=setGeometry;
+      setGeometry=function(meshMeta){
+        const oldX=root?root.position.x:0,oldZ=root?root.position.z:0;
+        original(meshMeta);
+        if(mapReady&&root){
+          root.position.x=userMovedModel?oldX:mapSpawn.x;root.position.z=userMovedModel?oldZ:mapSpawn.z;
+          groundSnap();updateCamera();
+        }
+      };
+    }
+    updateWeatherFrame=function(dt,elapsed){
+      updateAmbientLighting(dt);
+      if(window.__clocktowerMoveStep)window.__clocktowerMoveStep(dt);
+      if(root&&sunLight){sunLight.target.position.set(root.position.x,root.position.y+.45,root.position.z);sunLight.position.set(root.position.x-8.5,root.position.y+13.5,root.position.z+10.5);}
+      if(weatherClouds){weatherClouds.forEach(c=>{
+        c.angle+=c.speed*dt;c.sprite.position.x=Math.sin(c.angle)*c.radius;c.sprite.position.z=Math.cos(c.angle)*c.radius;
+        c.sprite.position.y=c.baseY+Math.sin(elapsed*.035+c.phase)*.045;
+      });}
+      upperClouds.forEach(c=>{
+        c.angle+=c.speed*dt;c.sprite.position.x=Math.sin(c.angle)*c.radius;c.sprite.position.z=Math.cos(c.angle)*c.radius;
+        c.sprite.position.y=c.baseY+Math.sin(elapsed*.022+c.angle)*.025;
+      });
+      if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
+      if(stars)stars.visible=dayNight==='night';
+    };
+  }
+
+  window.addEventListener('DOMContentLoaded',()=>{
+    try{
+      installSceneHooks();hookDayNight();setupMapMovement();
+      // Viewer is initialized by the app's earlier DOMContentLoaded listener.
+      const start=()=>{if(scene&&root){makeSky();applyDayNight('day',true);loadClockTowerMap();}else setTimeout(start,100);};
+      setTimeout(start,60);
+    }catch(e){console.error('Clock Tower extension:',e);toast('FITUR MAP GAGAL DIINISIALISASI');}
+  });
+
+  // The existing render loop calls this function on every frame.
+  window.__clocktowerDebug=()=>({mapReady,dayNight,moveActive,moveLocked,modelPos:root?root.position.toArray():null});
+})();
+
 })();
 </script>
 <style id="jg-photo-handles-attached">
@@ -11927,5 +12333,7 @@ html.photo-handle-dragging,html.photo-handle-dragging body{overscroll-behavior:n
 html.photo-handle-dragging,html.photo-handle-dragging body,
 html.photo-direct-dragging,html.photo-direct-dragging body{overscroll-behavior:none}
 </style>
+
+
 
 </body></html>
