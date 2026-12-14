@@ -511,7 +511,7 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
         <div class="guide-copy">
           <p>Gloo Wall yang tampil hitam dapat berkaitan dengan texture/material yang tidak terbaca, format texture yang tidak cocok, atau referensi texture yang tidak sesuai dengan asset/versi game.</p>
           <p>Pastikan memilih versi game yang benar (ORI atau MAX), gunakan skin yang tersedia untuk model tersebut, lalu terapkan texture sebelum proses.</p>
-          <p>Editor kini memeriksa format, dimensi, jumlah mip, dan lokasi data sebelum memproses texture. Format yang belum didukung tidak akan dipaksa melalui encoder ASTC; proses dihentikan bila header atau payload tidak cocok agar file bermasalah tidak diteruskan.</p>
+          <p>Editor memeriksa format, dimensi, jumlah mip, lokasi data, dan hasil baca-ulang bundle. Hasil ASTC diuji decode sebelum diekspor. Bila ukuran 512 tidak muat, ukuran aman 256 digunakan; ukuran non-power-of-two tidak dipakai. Bundle yang gagal validasi tidak akan dibuat menjadi ZIP.</p>
           <p>Jika masalah tetap terjadi, kembalikan asset ke file asli/backup yang aman dan laporkan detail versi game serta langkah yang dilakukan melalui tombol bantuan.</p>
         </div>
       </details>
@@ -10343,62 +10343,75 @@ var ZENGINE = (function(){
     const parsed = parse(bytes);
     const info = readInfo(bytes, parsed);
     const stream = decodeStream(bytes, info);
-    // block ranges
     const starts = []; let acc = 0;
     for (const b of info.blocks){ starts.push(acc); acc += b[0]; }
     const changed = new Set();
     for (const pt of patches){
+      if(!pt||!Number.isSafeInteger(pt.off)||pt.off<0||!(pt.data instanceof Uint8Array))
+        throw new Error('patch tidak valid');
       const s = pt.off, e = pt.off + pt.data.length;
-      for (let i=0;i<info.blocks.length;i++){
-        const bs = starts[i], be = bs + info.blocks[i][0];
-        if (s < be && e > bs) changed.add(i);
+      if(e>stream.length)throw new Error('patch out of range');
+      for(let i=0;i<info.blocks.length;i++){
+        const bs=starts[i],be=bs+info.blocks[i][0];
+        if(s<be&&e>bs)changed.add(i);
       }
-      if (e > stream.length) throw new Error('patch out of range');
-      stream.set(pt.data, s);
+      stream.set(pt.data,s);
     }
-    // original compressed offsets
-    const cstarts = []; let cacc = 0;
-    for (const b of info.blocks){ cstarts.push(cacc); cacc += b[1]; }
-    const outBlocks = [];
-    for (let i=0;i<info.blocks.length;i++){
-      const us = info.blocks[i][0];
-      if (changed.has(i)){
-        const sl = stream.subarray(starts[i], starts[i]+us);
-        let c = null;
-        if (typeof LZ4OPT !== 'undefined' && LZ4OPT && opts.opt !== false){
-          try { c = LZ4OPT.compress(sl, opts.optDepth || 2048); } catch(e){ c = null; }
+    const cstarts=[];let cacc=0;
+    for(const b of info.blocks){cstarts.push(cacc);cacc+=b[1];}
+    const outBlocks=[];
+    for(let i=0;i<info.blocks.length;i++){
+      const us=info.blocks[i][0];
+      if(changed.has(i)){
+        const sl=stream.subarray(starts[i],starts[i]+us);
+        let c=null;
+        if(typeof LZ4OPT!=='undefined'&&LZ4OPT&&opts.opt!==false){
+          try{c=LZ4OPT.compress(sl,opts.optDepth||2048)}catch(e){c=null}
         }
-        if (!c){
-          c = LZ4.compress(sl, opts.depth||192, opts.look||4);
-        } else {
-          const h = LZ4.compress(sl, opts.depth||192, opts.look||4);
-          if (h.length < c.length) c = h;
+        if(!c)c=LZ4.compress(sl,opts.depth||192,opts.look||4);
+        else{
+          const h=LZ4.compress(sl,opts.depth||192,opts.look||4);
+          if(h.length<c.length)c=h;
         }
-        outBlocks.push([us, c.length, 3, c]);
-      } else {
-        const cs = info.blocks[i][1];
-        outBlocks.push([us, cs, info.blocks[i][2]&0x3f, bytes.subarray(info.dataOff+cstarts[i], info.dataOff+cstarts[i]+cs)]);
+        outBlocks.push([us,c.length,3,c]);
+      }else{
+        const cs=info.blocks[i][1];
+        outBlocks.push([us,cs,info.blocks[i][2]&0x3f,bytes.subarray(info.dataOff+cstarts[i],info.dataOff+cstarts[i]+cs)]);
       }
     }
-    const infoBytes = buildInfo(outBlocks.map(b=>[b[0],b[1],b[2]]), info.nodes);
-    const cinfo = LZ4.compress(infoBytes, 192, 4);
-    let dataOff = info.infoOff + cinfo.length;
-    if (info.align && (dataOff%16)) dataOff += 16-(dataOff%16);
-    let payload = 0; for (const b of outBlocks) payload += b[1];
-    const total = dataOff + payload;
-    const target = bytes.length;
-    const pad = target - total;
-    if (pad < 0) return {ok:false, over:-pad, total, target};
-    const out = new Uint8Array(target);
-    out.set(bytes.subarray(0, parsed.hdrEnd), 0);
-    // rewrite cbis / ubis in header (big endian, at hdrEnd-12 / hdrEnd-8)
-    const putBE = (o,v) => { out[o]=(v>>>24)&255; out[o+1]=(v>>>16)&255; out[o+2]=(v>>>8)&255; out[o+3]=v&255; };
-    putBE(parsed.hdrEnd-12, cinfo.length);
-    putBE(parsed.hdrEnd-8, infoBytes.length);
-    out.set(cinfo, info.infoOff);
-    let op = dataOff;
-    for (const b of outBlocks){ out.set(b[3], op); op += b[1]; }
-    return {ok:true, bytes:out, pad, changed:[...changed], dataOff, total, stream};
+    const infoBytes=buildInfo(outBlocks.map(b=>[b[0],b[1],b[2]]),info.nodes);
+    // The metadata is always recompressed as LZ4 below, so the UnityFS header
+    // must advertise compression type 3 even when the input used no compression.
+    const cinfo=LZ4.compress(infoBytes,192,4);
+    const target=bytes.length;
+    const atEnd=!!(parsed.flags&0x80);
+    let infoOff,dataOff,payload=0,pad=0;
+    for(const b of outBlocks)payload+=b[1];
+    if(atEnd){
+      // With BlocksInfoAtTheEnd, the directory remains at the physical end.
+      dataOff=info.dataOff;
+      infoOff=target-cinfo.length;
+      const dataEnd=dataOff+payload;
+      pad=infoOff-dataEnd;
+      if(pad<0)return{ok:false,over:-pad,total:dataEnd+cinfo.length,target,reason:'metadata akhir bertabrakan dengan data'};
+    }else{
+      infoOff=info.infoOff;
+      dataOff=infoOff+cinfo.length;
+      if(info.align&&(dataOff%16))dataOff+=16-(dataOff%16);
+      const dataEnd=dataOff+payload;
+      pad=target-dataEnd;
+      if(pad<0)return{ok:false,over:-pad,total:dataEnd,target,reason:'bundle melebihi ukuran asli'};
+    }
+    const out=new Uint8Array(target);
+    out.set(bytes.subarray(0,parsed.hdrEnd),0);
+    const putBE=(o,v)=>{out[o]=(v>>>24)&255;out[o+1]=(v>>>16)&255;out[o+2]=(v>>>8)&255;out[o+3]=v&255;};
+    putBE(parsed.hdrEnd-12,cinfo.length);
+    putBE(parsed.hdrEnd-8,infoBytes.length);
+    putBE(parsed.hdrEnd-4,(parsed.flags&~0x3f)|3);
+    out.set(cinfo,infoOff);
+    let op=dataOff;
+    for(const b of outBlocks){out.set(b[3],op);op+=b[1];}
+    return{ok:true,bytes:out,pad,changed:[...changed],dataOff,infoOff,total:target-pad,stream};
   }
   return {parse, readInfo, decodeStream, buildInfo, patch, setOpt: function(o){ LZ4OPT = o; }};
 })();
@@ -10474,9 +10487,12 @@ function getTexturePayload(bundle,skin,label='texture'){
   const header=validateTextureHeader(bundle.stream,skin,label);
   const resS=bundle.info.nodes.find(n=>n[3].endsWith('.resS'));
   if(!resS)throw new Error('Resource texture '+label+' tidak ditemukan');
-  const offset=Number(resS[0])+Number(skin.resOff),capacity=Number(skin.resSize);
-  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(capacity)||capacity<=0||offset+capacity>bundle.stream.length)
-    throw new Error('Offset data '+label+' berada di luar resource bundle');
+  const resourceStart=Number(resS[0]),resourceSize=Number(resS[1]);
+  const offset=resourceStart+Number(skin.resOff),capacity=Number(skin.resSize);
+  if(!Number.isSafeInteger(resourceStart)||resourceStart<0||!Number.isSafeInteger(resourceSize)||resourceSize<=0||
+     !Number.isSafeInteger(offset)||offset<resourceStart||!Number.isSafeInteger(capacity)||capacity<=0||
+     offset+capacity>resourceStart+resourceSize||offset+capacity>bundle.stream.length)
+    throw new Error('Offset data '+label+' berada di luar batas resource .resS');
   const data=bundle.stream.subarray(offset,offset+header.firstMip);
   if(data.length!==header.firstMip)throw new Error('Data mip utama '+label+' terpotong');
   return{offset,capacity,data,header,resS};
@@ -11046,6 +11062,9 @@ function canSwapSkin(sourceKey,sourceSkin){
   if(!targetOriSkin||!targetMaxSkin)return false;
   const sf=textureFormatInfo(sourceSkin),of=textureFormatInfo(targetOriSkin),mf=textureFormatInfo(targetMaxSkin);
   if(sf.kind!=='astc'||of.kind!=='astc'||mf.kind!=='astc'||sourceSkin.tfmt!==targetOriSkin.tfmt||targetOriSkin.tfmt!==targetMaxSkin.tfmt)return false;
+  // A source with a missing normal-map reference must not be paired with a
+  // target material that expects one (or vice versa).
+  if(!!sourceSkin.normal!==!!targetOriSkin.normal||!!targetOriSkin.normal!==!!targetMaxSkin.normal)return false;
   if(sourceSkin.tw!==targetOriSkin.tw||sourceSkin.th!==targetOriSkin.th||
      targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th)return false;
 
@@ -11416,7 +11435,9 @@ async function encodeAstcMipChain(sourceCanvas,width,height,capacity,block=8){
   let ctx=current.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(sourceCanvas,0,0,w,h);
   const levels=[];let total=0;
   for(let level=0;level<16;level++){
-    const rgba=flipRows(rgbaAt(w,h,current),w,h);
+    const rgbaTop=rgbaAt(w,h,current);
+    const rgba=flipRows(rgbaTop,w,h);
+    if(level===0)var referenceRGBA=rgba;
     const encoded=await astcEncode(rgba,w,h,block);
     const expected=astcMipBytes(w,h,block);
     if(encoded.length!==expected)throw new Error('Ukuran mip ASTC '+block+'x'+block+' tidak valid pada '+w+'x'+h);
@@ -11431,12 +11452,39 @@ async function encodeAstcMipChain(sourceCanvas,width,height,capacity,block=8){
   if(total>capacity)throw new Error('Mip ASTC ('+total+' byte) melebihi ruang texture ('+capacity+' byte)');
   const packed=new Uint8Array(capacity);let offset=0;
   for(const level of levels){packed.set(level,offset);offset+=level.length}
+  // Verify the generated top mip with an independent decode pass before it
+  // can be written into a game bundle. This catches invalid/empty ASTC output.
+  const decoded=await astcDecode(levels[0],width,height,block);
+  if(!decoded||decoded.length!==width*height*4)throw new Error('Validasi ASTC gagal: hasil decode tidak lengkap');
+  let sourceLuma=0,decodedLuma=0,sourceAlpha=0,decodedAlpha=0;
+  const pixels=width*height;
+  for(let i=0;i<pixels;i++){
+    const j=i*4;
+    sourceLuma+=(referenceRGBA[j]*.2126+referenceRGBA[j+1]*.7152+referenceRGBA[j+2]*.0722);
+    decodedLuma+=(decoded[j]*.2126+decoded[j+1]*.7152+decoded[j+2]*.0722);
+    sourceAlpha+=referenceRGBA[j+3];decodedAlpha+=decoded[j+3];
+  }
+  sourceLuma/=pixels;decodedLuma/=pixels;sourceAlpha/=pixels;decodedAlpha/=pixels;
+  if(sourceLuma>22&&decodedLuma<Math.max(3,sourceLuma*.10))
+    throw new Error('Validasi ASTC gagal: hasil kompresi terbaca hampir hitam');
+  if(sourceAlpha>32&&decodedAlpha<4)
+    throw new Error('Validasi ASTC gagal: kanal alpha hilang');
   return {data:packed,byteLength:total,mipCount:levels.length};
 }
 function u32le(v){return new Uint8Array([v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255])}
 function u64le(v){let n=BigInt.asUintN(64,BigInt(v));const out=new Uint8Array(8);for(let i=0;i<8;i++){out[i]=Number(n&255n);n>>=8n}return out}
 function setProcessProgress(percent,label){$('#procMain').textContent=percent+'%';$('#procSub').textContent=label||'MEMPROSES';$('#procFill').style.width=percent+'%'}
 function resetProcessButton(){state.exportBusy=false;$('#btnExport').classList.remove('working');$('#procMain').textContent='PROSES';$('#procSub').textContent='ZIP · SIZE SAMA';$('#procFill').style.width='0%';updateUI()}
+function bytesEqual(a,b){if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}
+function validateBundleRoundTrip(bytes,expectedStream){
+  const parsed=ZENGINE.parse(bytes);
+  if(parsed.total!==bytes.length)throw new Error('Validasi bundle gagal: ukuran header tidak cocok');
+  const info=ZENGINE.readInfo(bytes,parsed);
+  const stream=ZENGINE.decodeStream(bytes,info);
+  if(expectedStream&&!bytesEqual(stream,expectedStream))throw new Error('Validasi bundle gagal: data setelah dibaca ulang berbeda dari hasil patch');
+  if(stream.length!==expectedStream?.length&&expectedStream)throw new Error('Validasi bundle gagal: ukuran stream berubah');
+  return{parsed,info,stream};
+}
 async function doExport(version){
   if(!state.sel||state.exportBusy)return;
   state.exportBusy=true;updateUI();$('#sheetVersion').classList.remove('on');$('#btnExport').classList.add('working');setProcessProgress(1,'MEMULAI');
@@ -11526,7 +11574,7 @@ async function doExport(version){
     }else if(state.textureEdited){
       const srcCanvas=state.appliedCanvas||state.baseCanvas;
       if(!srcCanvas)throw new Error('Texture belum tersedia');
-      const ladder=[512,448,384,320,256];let built=null;
+      const ladder=[512,256];let built=null;
       for(let i=0;i<ladder.length;i++){
         const res=ladder[i];setProcessProgress(18+i*11,'ENCODE MIP ASTC '+res);await tick();
         const chain=await encodeAstcMipChain(srcCanvas,res,res,skin.resSize,targetTextureFormat.block);
@@ -11556,6 +11604,11 @@ async function doExport(version){
       }
     }
     if(!built)throw new Error('Bundle tidak dapat disusun dengan ukuran asli');
+    setProcessProgress(79,'MEMERIKSA ULANG BUNDLE');await tick();
+    if(built.stream){
+      const verified=validateBundleRoundTrip(built.bytes,built.stream);
+      if(verified.stream.length!==B.stream.length)throw new Error('Validasi bundle gagal: panjang stream berubah');
+    }
     setProcessProgress(82,state.swapSource?'MENERAPKAN MODEL & TEXTURE':'MEMBUAT ZIP');await tick();
     const packageName=version==='ORI'?'com.dts.freefireth':'com.dts.freefiremax';
     const zipPath=packageName+'/files/contentcache/Optional/android/gameassetbundles/'+targetMeta.file;
