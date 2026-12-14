@@ -466,6 +466,54 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 }
 </style>
 
+<style>
+
+/* Clock Tower realism + side-by-side game mode */
+.clocktower-mode-bar{gap:4px;max-width:calc(100% - 18px)}
+.game-mode-toggle{background:rgba(106,155,196,.16);border-color:rgba(191,222,255,.26);color:#e5f3ff}
+.game-mode-toggle[aria-pressed="true"]{background:linear-gradient(135deg,rgba(133,190,229,.42),rgba(104,119,188,.32));color:#fff;border-color:rgba(215,234,255,.54)}
+.stage{background:#397fb8!important}
+#viewer{background:transparent}
+body.game-mode{overflow:hidden!important;padding:0!important}
+.card.game-mode{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(250px,31vw)!important;grid-template-rows:minmax(0,1fr)!important;overflow:hidden!important;z-index:250!important;backdrop-filter:none!important;box-shadow:none!important}
+.card.game-mode:after{display:none!important}
+.card.game-mode>.top{display:none!important}
+.card.game-mode>#stageHomeAnchor{display:none!important}
+.card.game-mode>#mainStage{grid-column:1!important;grid-row:1!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;flex:none!important;border-radius:0!important}
+.card.game-mode>.body{grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;max-height:none!important;height:100%!important;overflow-y:auto!important;overscroll-behavior:contain;padding:14px 12px!important;border-left:1px solid rgba(205,220,245,.18)!important;background:linear-gradient(180deg,#121322,#090a12)!important;gap:10px!important}
+.card.game-mode>.body .btn{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;font-size:9px!important;letter-spacing:.11em!important;padding:12px 8px!important}
+.card.game-mode>.body .btn.primary{font-size:10px!important}
+.card.game-mode .stage-tools{right:12px;bottom:12px}
+.card.game-mode .camera-hint{max-width:50%;font-size:8px}
+.card.game-mode .clocktower-mode-bar{top:12px;right:12px}
+.card.game-mode .category-chip{top:12px;left:12px}
+.card.game-mode .model-move-controls{right:12px;bottom:58px}
+.card.game-mode .model-joystick{left:14px;bottom:16px}
+/* When the actual texture editor is opened in Game Mode, preview and editor remain side by side. */
+body.game-mode #sheetEdit.on{align-items:stretch!important;justify-content:stretch!important;background:rgba(2,4,10,.94)!important;backdrop-filter:blur(12px)!important;z-index:400!important}
+body.game-mode #sheetEdit.on .sheet-in{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(260px,34vw)!important;grid-template-rows:48px minmax(0,1fr)!important;overflow:hidden!important;animation:none!important}
+body.game-mode #sheetEdit.on .sheet-hd{grid-column:1/-1!important;grid-row:1!important;padding:8px 14px!important}
+body.game-mode #sheetEdit.on .sheet-bd{display:contents!important;overflow:visible!important;padding:0!important}
+body.game-mode #sheetEdit.on .edit-live-preview{grid-column:1!important;grid-row:2!important;width:100%!important;height:100%!important;min-height:0!important;border:0!important;border-right:1px solid rgba(205,220,245,.16)!important;border-radius:0!important;margin:0!important;display:flex!important;overflow:hidden!important}
+body.game-mode #sheetEdit.on .edit-live-preview .stage{height:100%!important;min-height:0!important;max-height:none!important;flex:1!important}
+body.game-mode #sheetEdit.on #editorWorkspace:not([hidden]),body.game-mode #sheetEdit.on #transferPanel:not([hidden]){grid-column:2!important;grid-row:2!important;min-width:0!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain;padding:12px!important;background:#0c0c16!important}
+@media(max-width:700px){
+ .card.game-mode{grid-template-columns:minmax(0,1fr) minmax(138px,38vw)!important}
+ .card.game-mode>.body{padding:10px 7px!important;gap:8px!important}
+ .card.game-mode>.body .btn{font-size:7.5px!important;letter-spacing:.06em!important;padding:10px 5px!important}
+ .card.game-mode .clocktower-mode-bar{gap:2px;padding:3px}
+ .card.game-mode .clock-mode-btn{font-size:6.5px;padding:5px 6px;min-height:25px}
+ .card.game-mode .category-chip{max-width:42%;padding:5px 7px}
+ .card.game-mode .category-chip small{max-width:65px}
+ body.game-mode #sheetEdit.on .sheet-in{grid-template-columns:minmax(0,1fr) minmax(146px,40vw)!important}
+ body.game-mode #sheetEdit.on .sheet-hd b{font-size:8px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ .card.game-mode>.body .row{display:flex;flex-direction:column;gap:7px}
+ .card.game-mode>.body .btn.primary{padding:13px 6px!important}
+}
+
+</style>
 </head><body>
 <div class="card">
   <div class="top"><div class="brand" id="verLabel" aria-hidden="true"></div><div class="dot"></div></div>
@@ -485,6 +533,7 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
     <div class="clocktower-mode-bar" aria-label="Mode lingkungan">
       <button type="button" class="clock-mode-btn active" id="clockDay" aria-pressed="true">SIANG</button>
       <button type="button" class="clock-mode-btn" id="clockNight" aria-pressed="false">MALAM</button>
+      <button type="button" class="clock-mode-btn game-mode-toggle" id="btnGameMode" aria-pressed="false">MODE GAME</button>
     </div>
     <div class="model-move-controls">
       <button type="button" class="chip move-model-btn" id="moveModelBtn" aria-pressed="false">↕ PINDAHKAN MODEL</button>
@@ -11860,63 +11909,73 @@ window.addEventListener('DOMContentLoaded',()=>{
   let mapSpawn={x:-.729,z:2.312,y:0}, mapBounds={minX:-3.2,maxX:3.2,minZ:-4.25,maxZ:4.25};
   let userMovedModel=false, moveActive=false, moveLocked=false;
   let joy={x:0,y:0,pointer:null,centerX:0,centerY:0};
-  let skyMesh=null, skyCanvas=null, skyTexture=null, stars=null, starsMaterial=null, upperClouds=[];
+  let skyMesh=null, skyCanvas=null, skyTexture=null, stars=null, starsMaterial=null, upperClouds=[], cloudCeilingLayers=[];
+  let skyStarField=[], skyLastTwinkle=0, cameraGoalPosition=null, cameraGoalTarget=null, cameraCurrentTarget=null, cameraGoalReady=false;
   let dayNight='day';
 
   const $id=id=>document.getElementById(id);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-  function setSkyPalette(mode){
+  function drawSkyTexture(mode,elapsed=0){
     if(!skyCanvas||!skyTexture)return;
-    const ctx=skyCanvas.getContext('2d');
-    const g=ctx.createLinearGradient(0,0,0,512);
+    const ctx=skyCanvas.getContext('2d'),w=skyCanvas.width,h=skyCanvas.height;
+    const g=ctx.createLinearGradient(0,0,0,h);
     if(mode==='night'){
-      g.addColorStop(0,'#10152c');g.addColorStop(.30,'#1c2145');g.addColorStop(.62,'#3c356d');g.addColorStop(.84,'#57477e');g.addColorStop(1,'#76618f');
+      g.addColorStop(0,'#17203c');g.addColorStop(.22,'#26345a');g.addColorStop(.50,'#46507d');g.addColorStop(.76,'#655b91');g.addColorStop(1,'#8990ad');
     }else{
-      g.addColorStop(0,'#3989c5');g.addColorStop(.32,'#66aee0');g.addColorStop(.67,'#9bd0ed');g.addColorStop(.88,'#c6e4ef');g.addColorStop(1,'#e0eef1');
+      g.addColorStop(0,'#397fb8');g.addColorStop(.22,'#5b9ed0');g.addColorStop(.50,'#82b9dc');g.addColorStop(.76,'#acd2e6');g.addColorStop(1,'#d8e9ec');
     }
-    ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
-    if(mode==='night'){
-      const horizon=ctx.createLinearGradient(0,330,0,512);
-      horizon.addColorStop(0,'rgba(81,69,139,0)');horizon.addColorStop(.55,'rgba(87,72,148,.16)');horizon.addColorStop(1,'rgba(103,83,158,.30)');
-      ctx.fillStyle=horizon;ctx.fillRect(0,330,512,182);
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    // Soft, high-altitude atmospheric wisps are part of the sky background.
+    if(mode==='day'){
+      for(let i=0;i<8;i++){
+        const x=(i*149+37)%w,y=26+(i%4)*36,rx=90+(i%3)*35,ry=15+(i%3)*7;
+        const cg=ctx.createRadialGradient(x,y,2,x,y,rx);
+        cg.addColorStop(0,'rgba(244,250,255,.12)');cg.addColorStop(.65,'rgba(238,248,255,.055)');cg.addColorStop(1,'rgba(238,248,255,0)');
+        ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+    }else{
+      const milky=ctx.createLinearGradient(0,90,w,390);
+      milky.addColorStop(0,'rgba(159,157,219,0)');milky.addColorStop(.48,'rgba(171,163,222,.11)');milky.addColorStop(1,'rgba(159,157,219,0)');
+      ctx.fillStyle=milky;ctx.fillRect(0,0,w,h);
+      // Stars are baked into the sky dome texture, so map walls/buildings occlude them naturally.
+      for(let i=0;i<skyStarField.length;i++){
+        const st=skyStarField[i];
+        let alpha=st.base;
+        if(st.twinkle){alpha*=.26+.74*(.5+.5*Math.sin(elapsed*st.speed+st.phase));}
+        ctx.globalAlpha=alpha;
+        ctx.fillStyle=st.warm?'#ffe9d1':'#f1f3ff';
+        ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,Math.PI*2);ctx.fill();
+        if(st.r>1.25){
+          ctx.globalAlpha=alpha*.22;ctx.strokeStyle='#dce5ff';ctx.lineWidth=.7;
+          ctx.beginPath();ctx.moveTo(st.x-st.r*2.2,st.y);ctx.lineTo(st.x+st.r*2.2,st.y);ctx.moveTo(st.x,st.y-st.r*2.2);ctx.lineTo(st.x,st.y+st.r*2.2);ctx.stroke();
+        }
+      }
+      ctx.globalAlpha=1;
     }
     skyTexture.needsUpdate=true;
+  }
+  function setSkyPalette(mode){
+    drawSkyTexture(mode,0);
     paintHorizonWall(mode);
+    if(scene)scene.background=new THREE.Color(mode==='night'?0x17203c:0x397fb8);
   }
 
-  let starColorAttribute=null, twinkleStars=[];
   function makeStars(){
-    if(!scene||stars)return;
-    const positions=[],colors=[];
-    let seed=74021;
-    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-    const total=92, radius=250;
-    for(let i=0;i<total;i++){
-      const az=rand()*Math.PI*2;
-      const elev=.025+rand()*1.50;
-      const ce=Math.cos(elev),se=Math.sin(elev);
-      positions.push(Math.sin(az)*ce*radius,se*radius,Math.cos(az)*ce*radius);
-      const base=.62+rand()*.34;
-      colors.push(base,base*(.97+rand()*.03),Math.min(1,base*1.08));
-      // Hanya sebagian kecil bintang berkedip; sisanya tetap stabil.
-      if(i<15)twinkleStars.push({index:i,phase:rand()*Math.PI*2,speed:.75+rand()*1.35,base});
+    if(skyStarField.length)return;
+    let seed=74021;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    // 104 stars; only 16 are animated independently. They live on the sky texture, never over map geometry.
+    for(let i=0;i<104;i++){
+      const y=24+rand()*315;
+      skyStarField.push({x:rand()*skyCanvas.width,y,r:.45+rand()*1.25,base:.52+rand()*.42,
+        twinkle:i<16,speed:.55+rand()*1.1,phase:rand()*Math.PI*2,warm:rand()<.12});
     }
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-    starColorAttribute=new THREE.Float32BufferAttribute(colors,3);geo.setAttribute('color',starColorAttribute);
-    starsMaterial=new THREE.PointsMaterial({color:0xffffff,size:1.8,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.96,depthWrite:false,depthTest:false,fog:false});
-    stars=new THREE.Points(geo,starsMaterial);stars.frustumCulled=false;stars.renderOrder=10000;stars.visible=false;scene.add(stars);
+    drawSkyTexture(dayNight,0);
   }
   function updateStarTwinkle(elapsed){
-    if(!stars||!starColorAttribute||dayNight!=='night')return;
-    const a=starColorAttribute.array;
-    for(const star of twinkleStars){
-      const pulse=.34+.66*(.5+.5*Math.sin(elapsed*star.speed+star.phase));
-      const v=star.base*pulse,k=star.index*3;
-      a[k]=v;a[k+1]=v*.98;a[k+2]=Math.min(1,v*1.08);
-    }
-    starColorAttribute.needsUpdate=true;
+    if(dayNight!=='night'||!skyCanvas||elapsed-skyLastTwinkle<.045)return;
+    skyLastTwinkle=elapsed;
+    drawSkyTexture('night',elapsed);
   }
 
   // 360-degree cloud wall that hides the map's cut edge in both lighting modes.
@@ -11928,87 +11987,121 @@ window.addEventListener('DOMContentLoaded',()=>{
     const night=mode==='night';
     const haze=ctx.createLinearGradient(0,0,0,h);
     if(night){
-      haze.addColorStop(0,'rgba(71,62,133,0)');haze.addColorStop(.16,'rgba(76,67,142,.18)');haze.addColorStop(.42,'rgba(100,83,166,.55)');haze.addColorStop(.68,'rgba(92,76,151,.42)');haze.addColorStop(1,'rgba(69,61,123,.10)');
+      haze.addColorStop(0,'rgba(73,83,145,0)');haze.addColorStop(.10,'rgba(94,93,166,.10)');
+      haze.addColorStop(.28,'rgba(119,105,183,.32)');haze.addColorStop(.53,'rgba(104,91,167,.48)');
+      haze.addColorStop(.78,'rgba(76,76,137,.25)');haze.addColorStop(1,'rgba(60,67,116,.03)');
     }else{
-      haze.addColorStop(0,'rgba(111,190,231,0)');haze.addColorStop(.13,'rgba(107,191,235,.20)');haze.addColorStop(.40,'rgba(153,216,243,.57)');haze.addColorStop(.68,'rgba(205,235,247,.48)');haze.addColorStop(1,'rgba(126,190,223,.12)');
+      haze.addColorStop(0,'rgba(112,190,232,0)');haze.addColorStop(.10,'rgba(132,202,239,.10)');
+      haze.addColorStop(.28,'rgba(173,224,247,.34)');haze.addColorStop(.54,'rgba(210,240,250,.52)');
+      haze.addColorStop(.80,'rgba(154,207,234,.25)');haze.addColorStop(1,'rgba(112,179,217,.03)');
     }
     ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
-    let seed=night?9137:6139;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-    const tones=night?[[122,108,190],[100,93,174],[154,132,202]]:[[218,244,255],[178,225,248],[142,206,239]];
-    for(let i=0;i<92;i++){
-      const x=rand()*w,y=150+rand()*235,rx=24+rand()*74,ry=12+rand()*36;
-      const c=tones[Math.floor(rand()*tones.length)],alpha=(.06+rand()*.16)*(night?.78:1);
+    let seed=night?9137:6139;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    const tones=night?[[130,126,197],[105,102,181],[164,147,211],[90,103,166]]:[[232,248,255],[197,232,250],[160,215,243],[135,198,231]];
+    // Overlapping soft cloud lobes remove the hard cylindrical-wall look; wrap at both texture edges.
+    for(let i=0;i<150;i++){
+      const x=rand()*w,y=125+rand()*650,rx=24+rand()*105,ry=13+rand()*48;
+      const c=tones[Math.floor(rand()*tones.length)],alpha=(.045+rand()*.105)*(night?.82:1);
       for(const shift of [-w,0,w]){
-        const gx=x+shift,gr=ctx.createRadialGradient(gx,y,2,gx,y,rx);
+        const gx=x+shift;
+        const gr=ctx.createRadialGradient(gx,y,2,gx,y,rx);
         gr.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${alpha})`);
-        gr.addColorStop(.54,`rgba(${c[0]},${c[1]},${c[2]},${alpha*.44})`);
+        gr.addColorStop(.43,`rgba(${c[0]},${c[1]},${c[2]},${alpha*.78})`);
+        gr.addColorStop(.76,`rgba(${c[0]},${c[1]},${c[2]},${alpha*.25})`);
         gr.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
-        ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(gx,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(gx,y,rx,ry,(rand()-.5)*.18,0,Math.PI*2);ctx.fill();
       }
     }
+    // A low, continuous luminous mist softens the base of the cloud bank.
+    const base=ctx.createLinearGradient(0,540,0,h);
+    if(night){base.addColorStop(0,'rgba(102,91,163,0)');base.addColorStop(.6,'rgba(106,94,163,.19)');base.addColorStop(1,'rgba(83,83,144,.12)');}
+    else{base.addColorStop(0,'rgba(186,228,246,0)');base.addColorStop(.6,'rgba(195,232,248,.2)');base.addColorStop(1,'rgba(156,211,237,.14)');}
+    ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
     horizonTexture.needsUpdate=true;
     if(weatherFogWall&&weatherFogWall.material){
-      weatherFogWall.material.opacity=night?.78:.88;
-      weatherFogWall.material.color.set(night?0xd2c7ff:0xeaf8ff);
+      weatherFogWall.material.opacity=night?.70:.78;
+      weatherFogWall.material.color.set(night?0xc5c3ed:0xf0faff);
       weatherFogWall.material.needsUpdate=true;
     }
   }
   function configureHorizonWall(mapSize,scale){
     if(!scene||!weatherFogWall)return;
-    horizonWallRadius=Math.max(mapSize.x,mapSize.z)*scale*.73;
-    horizonCanvas=document.createElement('canvas');horizonCanvas.width=1024;horizonCanvas.height=512;
+    horizonWallRadius=Math.max(mapSize.x,mapSize.z)*scale*.83;
+    horizonCanvas=document.createElement('canvas');horizonCanvas.width=2048;horizonCanvas.height=1024;
     horizonTexture=new THREE.CanvasTexture(horizonCanvas);horizonTexture.wrapS=THREE.RepeatWrapping;horizonTexture.wrapT=THREE.ClampToEdgeWrapping;horizonTexture.generateMipmaps=true;
     const material=weatherFogWall.material;
     if(material.map&&material.map!==horizonTexture)material.map.dispose?.();
-    material.map=horizonTexture;material.transparent=true;material.depthWrite=false;material.depthTest=true;material.side=THREE.DoubleSide;material.fog=false;
+    material.map=horizonTexture;material.transparent=true;material.opacity=.78;material.depthWrite=false;material.depthTest=true;material.side=THREE.DoubleSide;material.fog=false;
     weatherFogWall.geometry.dispose();
-    weatherFogWall.geometry=new THREE.CylinderGeometry(horizonWallRadius,horizonWallRadius,9.5,160,1,true);
-    weatherFogWall.position.set(0,3.55,0);weatherFogWall.rotation.set(0,0,0);weatherFogWall.visible=true;weatherFogWall.renderOrder=-2;
+    weatherFogWall.geometry=new THREE.CylinderGeometry(horizonWallRadius,horizonWallRadius,16,192,5,true);
+    weatherFogWall.position.set(0,4.1,0);weatherFogWall.rotation.set(0,0,0);weatherFogWall.visible=true;weatherFogWall.renderOrder=-2;
     paintHorizonWall(dayNight);
   }
 
   function makeSky(){
     if(!scene||skyMesh)return;
-    skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=512;
-    skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.generateMipmaps=false;
-    const geo=new THREE.SphereGeometry(320,40,28);
+    skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;
+    skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.generateMipmaps=false;skyTexture.minFilter=THREE.LinearFilter;skyTexture.magFilter=THREE.LinearFilter;
+    // Fallback scene background is always colored; even if the dome fails to render, no black void remains.
+    scene.background=new THREE.Color(dayNight==='night'?0x17203c:0x397fb8);
+    const geo=new THREE.SphereGeometry(420,64,48);
     const material=new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
     skyMesh=new THREE.Mesh(geo,material);skyMesh.frustumCulled=false;skyMesh.renderOrder=-10000;
     if(camera)skyMesh.position.copy(camera.position);
     scene.add(skyMesh);
-    setSkyPalette('day');makeStars();
+    setSkyPalette(dayNight);makeStars();
   }
 
   function setupCloudHorizon(){
     if(!scene)return;
-    // Reuse the old soft cloud texture and move the cloud band closer to the map edges.
+    upperClouds.forEach(c=>{if(c.sprite.parent)c.sprite.parent.remove(c.sprite);});upperClouds.length=0;
+    cloudCeilingLayers.forEach(c=>{if(c.parent)c.parent.remove(c);c.geometry?.dispose?.();c.material?.dispose?.();});cloudCeilingLayers.length=0;
     (weatherClouds||[]).forEach((c,i)=>{
-      c.radius=horizonWallRadius*.90+(i%7)*.22;
-      c.baseY=2.35+(i%6)*.16;
-      c.width=4.7+(i%5)*.55;c.height=1.55+(i%4)*.25;
-      c.speed=(i%2?1:-1)*(.0010+(i%5)*.0002);
+      c.radius=horizonWallRadius*.91+(i%7)*.18;
+      c.baseY=2.7+(i%6)*.19;
+      c.width=4.0+(i%5)*.50;c.height=1.35+(i%4)*.22;
+      c.speed=(i%2?1:-1)*(.00065+(i%5)*.00012);
       c.sprite.scale.set(c.width,c.height,1);
       c.sprite.position.set(Math.sin(c.angle)*c.radius,c.baseY,Math.cos(c.angle)*c.radius);
-      c.sprite.material.depthWrite=false;
+      c.sprite.material.depthWrite=false;c.sprite.material.depthTest=true;c.sprite.renderOrder=-1;
     });
     if(weatherNearFogMaterial)weatherNearFogMaterial.opacity=0;
     if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
-    // Cloud curtain sits just beyond the outer map geometry, not in front of the tower.
-    if(weatherFogWall){weatherFogWall.visible=true;weatherFogWall.position.set(0,3.55,0);}
+    if(weatherFogWall){weatherFogWall.visible=true;weatherFogWall.position.set(0,4.1,0);weatherFogWall.renderOrder=-2;}
 
     const cloudMap=weatherCloudMaterial&&weatherCloudMaterial.map;
-    if(cloudMap){
-      const mat=new THREE.SpriteMaterial({map:cloudMap,color:0xf0f4fa,transparent:true,opacity:.15,depthWrite:false,fog:false});
-      for(let i=0;i<30;i++){
-        const angle=(i/30)*Math.PI*2+.16;
-        const radius=horizonWallRadius*.98+(i%4)*.20;
-        const sprite=new THREE.Sprite(mat);
-        const w=3.9+(i%5)*.48,h=1.15+(i%3)*.24;
-        sprite.scale.set(w,h,1);
-        sprite.position.set(Math.sin(angle)*radius,3.55+(i%5)*.42,Math.cos(angle)*radius);
-        scene.add(sprite);
-        upperClouds.push({sprite,angle,radius,baseY:sprite.position.y,speed:(i%2?1:-1)*(.00045+(i%4)*.00012)});
-      }
+    if(!cloudMap)return;
+    const mat=new THREE.SpriteMaterial({map:cloudMap,color:0xf0f7ff,transparent:true,opacity:.30,depthWrite:false,depthTest:true,fog:false});
+    let seed=192837;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    // Main 360-degree cloud bank just beyond the map boundary.
+    for(let i=0;i<64;i++){
+      const angle=(i/64)*Math.PI*2+(rand()-.5)*.11;
+      const radius=horizonWallRadius*(.89+rand()*.18);
+      const sprite=new THREE.Sprite(mat);
+      const w=2.8+rand()*4.7,h=1.1+rand()*2.2;
+      sprite.scale.set(w,h,1);
+      const baseY=2.35+rand()*3.35;
+      sprite.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);
+      sprite.renderOrder=-1;scene.add(sprite);
+      upperClouds.push({sprite,angle,radius,baseY,speed:(rand()-.5)*.00036});
+    }
+    // Higher, lighter cloud bank fills the upper rim without forming a flat wall.
+    for(let i=0;i<30;i++){
+      const angle=(i/30)*Math.PI*2+.09;
+      const radius=horizonWallRadius*(.72+rand()*.30);
+      const sprite=new THREE.Sprite(mat);
+      const w=4.2+rand()*4.6,h=1.25+rand()*2.0;
+      sprite.scale.set(w,h,1);
+      const baseY=5.5+rand()*3.2;
+      sprite.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);
+      sprite.material=mat;sprite.renderOrder=-1;scene.add(sprite);
+      upperClouds.push({sprite,angle,radius,baseY,speed:(rand()-.5)*.00024});
+    }
+    // Soft overhead cloud veils; transparent circular layers avoid a visible rectangular ceiling.
+    for(let i=0;i<3;i++){
+      const capMat=new THREE.MeshBasicMaterial({map:cloudMap,color:0xf1f7ff,transparent:true,opacity:.075+i*.018,depthWrite:false,depthTest:true,side:THREE.DoubleSide,fog:false});
+      const cap=new THREE.Mesh(new THREE.CircleGeometry(horizonWallRadius*(.78+i*.10),72),capMat);
+      cap.rotation.x=-Math.PI/2;cap.position.set((i-1)*1.7,7.8+i*.72,(i%2?1:-1)*1.1);cap.renderOrder=-1;scene.add(cap);cloudCeilingLayers.push(cap);
     }
   }
 
@@ -12037,8 +12130,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
     window.__clocktowerTarget=target;
     setSkyPalette(dayNight);
-    if(starsMaterial)starsMaterial.opacity=night?.96:0;
-    if(stars){stars.visible=night;if(camera)stars.position.copy(camera.position);}
+    if(starsMaterial)starsMaterial.opacity=0;
+    if(stars)stars.visible=false;
     paintHorizonWall(dayNight);
     if(weatherCloudMaterial){weatherCloudMaterial.color.copy(target.cloud);weatherCloudMaterial.opacity=target.cloudOpacity;}
     upperClouds.forEach(c=>{c.sprite.material.color.copy(target.cloud);c.sprite.material.opacity=night?.12:.15;});
@@ -12060,7 +12153,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(scene.background&&scene.background.isColor)scene.background.lerp(t.bg,k);
     if(scene.fog){scene.fog.color.lerp(t.fog,k);scene.fog.density+=( (dayNight==='night'?.009:.006)-scene.fog.density)*k;}
     if(skyMesh&&camera)skyMesh.position.copy(camera.position);
-    if(stars&&camera)stars.position.copy(camera.position);
   }
 
   function groundSnap(){
@@ -12174,10 +12266,11 @@ window.addEventListener('DOMContentLoaded',()=>{
         if(floorGroup)floorGroup.visible=false;
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
-        camBase=.46;
+        camBase=.43;
         camAzimuth=0;
-        camElevation=-.10;
-        dist=.92;
+        camElevation=.12;
+        dist=1.0;
+        cameraGoalReady=false;
         camera.fov=45;
         camera.updateProjectionMatrix();
         camTargetY=root.position.y+Math.max(.05,modelHeight*.54);
@@ -12199,6 +12292,39 @@ window.addEventListener('DOMContentLoaded',()=>{
     $id('clockNight').addEventListener('click',()=>applyDayNight('night'));
   }
 
+  async function setGameMode(enabled){
+    const card=document.querySelector('.card'),btn=$id('btnGameMode');
+    if(!card||!btn)return;
+    if(enabled){
+      card.classList.add('game-mode');document.body.classList.add('game-mode');
+      btn.textContent='KEMBALI';btn.setAttribute('aria-pressed','true');
+      try{if(!document.fullscreenElement&&card.requestFullscreen)await card.requestFullscreen();}catch(e){console.info('Fullscreen tidak tersedia:',e&&e.message);}
+      try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){console.info('Landscape lock tidak tersedia:',e&&e.message);}
+      requestAnimationFrame(()=>{try{resize();updateCamera();}catch(_){}});
+      toast('MODE GAME AKTIF · PANEL EDITOR TETAP DI SAMPING');
+    }else{
+      card.classList.remove('game-mode');document.body.classList.remove('game-mode');
+      btn.textContent='MODE GAME';btn.setAttribute('aria-pressed','false');
+      try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(_){}
+      try{if(document.fullscreenElement)await document.exitFullscreen();}catch(_){}
+      requestAnimationFrame(()=>{try{resize();updateCamera();}catch(_){}});
+      toast('KEMBALI KE MODE EDITOR');
+    }
+  }
+  function hookGameMode(){
+    const btn=$id('btnGameMode');if(!btn)return;
+    btn.addEventListener('click',()=>setGameMode(!document.body.classList.contains('game-mode')));
+    document.addEventListener('fullscreenchange',()=>{
+      if(!document.fullscreenElement&&document.body.classList.contains('game-mode')){
+        document.querySelector('.card')?.classList.remove('game-mode');document.body.classList.remove('game-mode');
+        btn.textContent='MODE GAME';btn.setAttribute('aria-pressed','false');
+        try{screen.orientation?.unlock?.()}catch(_){}
+        requestAnimationFrame(()=>{try{resize()}catch(_){}});
+      }
+    });
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('game-mode')&&!document.fullscreenElement){setGameMode(false);}});
+  }
+
   function installSceneHooks(){
     if(typeof updateCamera==='function'){
       updateCamera=function(){
@@ -12207,22 +12333,32 @@ window.addEventListener('DOMContentLoaded',()=>{
         const cx=hasModel?root.position.x:(mapReady?mapSpawn.x:0);
         const cz=hasModel?root.position.z:(mapReady?mapSpawn.z:0);
         const targetY=hasModel
-          ?root.position.y+Math.max(.025,modelHeight*.52)
-          :(mapReady?mapSpawn.y+.38:camTargetY);
+          ?root.position.y+Math.max(.035,modelHeight*.48)
+          :(mapReady?mapSpawn.y+.42:camTargetY);
         const radius=Math.max(.035,camBase*dist);
-        // Kamera berada dekat di belakang karakter. Pitch terpisah dari tinggi kamera:
-        // geser jari ke atas benar-benar melihat ke atas, ke bawah melihat ke bawah.
-        const cameraY=targetY+Math.max(.075,hasModel?modelHeight*.20:.16);
-        const lookY=targetY+Math.tan(camElevation)*radius;
-        camera.position.set(
-          cx+Math.sin(camAzimuth)*radius,
-          cameraY,
-          cz+Math.cos(camAzimuth)*radius
+        const pitch=clamp(camElevation,-.42,1.28);
+        const horizontal=Math.cos(pitch)*radius;
+        const vertical=Math.sin(pitch)*radius;
+        if(!cameraGoalPosition)cameraGoalPosition=new THREE.Vector3();
+        if(!cameraGoalTarget)cameraGoalTarget=new THREE.Vector3();
+        if(!cameraCurrentTarget)cameraCurrentTarget=new THREE.Vector3();
+        cameraGoalPosition.set(
+          cx+Math.sin(camAzimuth)*horizontal,
+          targetY+vertical+Math.max(.035,modelHeight*.035),
+          cz+Math.cos(camAzimuth)*horizontal
         );
-        camera.lookAt(cx,lookY,cz);
+        cameraGoalTarget.set(cx,targetY,cz);
+        if(!cameraGoalReady){camera.position.copy(cameraGoalPosition);cameraCurrentTarget.copy(cameraGoalTarget);camera.lookAt(cameraCurrentTarget);cameraGoalReady=true;}
         if(skyMesh)skyMesh.position.copy(camera.position);
-        if(stars)stars.position.copy(camera.position);
       };
+    }
+    function smoothThirdPersonCamera(dt){
+      if(!camera||!cameraGoalReady||!cameraGoalPosition||!cameraGoalTarget)return;
+      const k=1-Math.exp(-Math.max(0,dt)*13.5);
+      camera.position.lerp(cameraGoalPosition,k);
+      if(cameraCurrentTarget)cameraCurrentTarget.lerp(cameraGoalTarget,k);
+      camera.lookAt(cameraCurrentTarget||cameraGoalTarget);
+      if(skyMesh)skyMesh.position.copy(camera.position);
     }
     if(typeof setGeometry==='function'){
       const original=setGeometry;
@@ -12254,17 +12390,18 @@ window.addEventListener('DOMContentLoaded',()=>{
       });}
       upperClouds.forEach(c=>{
         c.angle+=c.speed*dt;c.sprite.position.x=Math.sin(c.angle)*c.radius;c.sprite.position.z=Math.cos(c.angle)*c.radius;
-        c.sprite.position.y=c.baseY+Math.sin(elapsed*.022+c.angle)*.025;
+        c.sprite.position.y=c.baseY+Math.sin(elapsed*.022+c.angle)*.035;
       });
       if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
-      if(stars){stars.visible=dayNight==='night';if(camera)stars.position.copy(camera.position);}
+      if(stars)stars.visible=false;
       updateStarTwinkle(elapsed);
+      smoothThirdPersonCamera(dt);
     };
   }
 
   window.addEventListener('DOMContentLoaded',()=>{
     try{
-      installSceneHooks();hookDayNight();setupMapMovement();
+      installSceneHooks();hookDayNight();hookGameMode();setupMapMovement();
       // Viewer is initialized by the app's earlier DOMContentLoaded listener.
       const start=()=>{if(scene&&root){makeSky();applyDayNight('day',true);loadClockTowerMap();}else setTimeout(start,100);};
       setTimeout(start,60);
@@ -12272,7 +12409,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   });
 
   // The existing render loop calls this function on every frame.
-  window.__clocktowerDebug=()=>({mapReady,dayNight,moveActive,moveLocked,modelPos:root?root.position.toArray():null,spawn:mapSpawn,modelHeight,cameraDistance:camBase*dist,moveSpeed:.32});
+  window.__clocktowerDebug=()=>({mapReady,dayNight,moveActive,moveLocked,modelPos:root?root.position.toArray():null,spawn:mapSpawn,modelHeight,cameraDistance:camBase*dist,moveSpeed:.32,gameMode:document.body.classList.contains('game-mode'),starCount:skyStarField.length,twinklingStars:16});
 })();
 
 })();
