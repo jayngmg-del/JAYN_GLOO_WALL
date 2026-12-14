@@ -286,18 +286,17 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 .clocktower-mode-bar{position:absolute;right:10px;top:10px;z-index:12;display:flex;align-items:center;gap:4px;padding:4px;border:1px solid rgba(218,231,255,.18);border-radius:11px;background:rgba(7,13,23,.56);backdrop-filter:blur(10px);box-shadow:0 5px 18px rgba(0,0,0,.2)}
 .clock-mode-btn{min-height:27px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:rgba(230,239,255,.72);font-size:7px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 .clock-mode-btn.active{background:linear-gradient(135deg,rgba(144,203,240,.34),rgba(104,155,201,.22));border-color:rgba(190,224,255,.28);color:#fff;box-shadow:0 0 12px rgba(114,177,220,.15)}
-.clocktower-credit{position:absolute;top:45px;right:12px;z-index:5;color:rgba(226,237,250,.55);font-size:6px;letter-spacing:.10em;text-shadow:0 1px 5px rgba(0,0,0,.7);pointer-events:auto;text-decoration:none}
 .model-move-controls{position:absolute;right:10px;bottom:48px;z-index:14;display:flex;gap:5px;align-items:center}
 .move-model-btn{font-size:7px;letter-spacing:.08em;min-height:29px;padding:6px 9px;background:rgba(7,13,23,.70);border-color:rgba(197,222,247,.24);color:#e7f2ff}
 .move-model-btn.on{background:rgba(63,128,177,.45);border-color:rgba(183,224,255,.52);color:#fff}
 .move-lock-btn{width:29px;height:29px;min-width:29px;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;letter-spacing:0;border-color:rgba(255,160,160,.48);background:rgba(85,24,32,.72);color:#ffdede}
 .model-joystick{position:absolute;left:12px;bottom:12px;z-index:16;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
 .model-joystick[hidden],.move-lock-btn[hidden]{display:none!important}
-.joystick-ring{width:94px;height:94px;border-radius:50%;border:1px solid rgba(220,237,255,.42);background:radial-gradient(circle at 35% 28%,rgba(208,231,255,.18),rgba(10,22,36,.58) 70%);box-shadow:inset 0 0 18px rgba(160,207,244,.10),0 5px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;position:relative;touch-action:none}
+.joystick-ring{width:72px;height:72px;border-radius:50%;border:1px solid rgba(220,237,255,.42);background:radial-gradient(circle at 35% 28%,rgba(208,231,255,.18),rgba(10,22,36,.58) 70%);box-shadow:inset 0 0 18px rgba(160,207,244,.10),0 5px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;position:relative;touch-action:none}
 .joystick-ring:before,.joystick-ring:after{content:"";position:absolute;background:rgba(220,237,255,.14);pointer-events:none}
 .joystick-ring:before{width:1px;height:70%;left:50%;top:15%}.joystick-ring:after{height:1px;width:70%;left:15%;top:50%}
-.joystick-knob{width:37px;height:37px;border-radius:50%;border:1px solid rgba(235,246,255,.7);background:radial-gradient(circle at 32% 28%,rgba(245,251,255,.88),rgba(112,169,211,.74) 48%,rgba(30,66,99,.92));box-shadow:0 3px 12px rgba(0,0,0,.42);position:relative;z-index:1;transform:translate(0,0);pointer-events:none}
-.model-joystick>span{font-size:6px;letter-spacing:.13em;color:rgba(226,239,255,.82);text-shadow:0 1px 5px #000}
+.joystick-knob{width:29px;height:29px;border-radius:50%;border:1px solid rgba(235,246,255,.7);background:radial-gradient(circle at 32% 28%,rgba(245,251,255,.88),rgba(112,169,211,.74) 48%,rgba(30,66,99,.92));box-shadow:0 3px 12px rgba(0,0,0,.42);position:relative;z-index:1;transform:translate(0,0);pointer-events:none}
+.model-joystick>span{font-size:5.5px;letter-spacing:.13em;color:rgba(226,239,255,.82);text-shadow:0 1px 5px #000}
 .stage{height:clamp(330px,48dvh,430px)}
 @media(max-width:520px){.stage{height:clamp(310px,43dvh,370px)}}
 .edit-live-preview .stage,.edit-live-preview .stage.in-editor-preview{height:clamp(205px,34dvh,265px)}
@@ -308,15 +307,16 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
  .clocktower-mode-bar{top:8px;right:8px;gap:2px;padding:3px}
  .clock-mode-btn{min-height:25px;padding:4px 6px;font-size:6.5px}
  .clock-mode-btn.sound{min-width:55px}
- .clocktower-credit{top:39px;right:9px;font-size:5px}
  .model-move-controls{right:8px;bottom:45px}
  .move-model-btn{font-size:6px;padding:5px 7px;min-height:27px}
  .move-lock-btn{width:27px;height:27px;min-width:27px}
  .model-joystick{left:9px;bottom:9px}
- .joystick-ring{width:86px;height:86px}
- .joystick-knob{width:34px;height:34px}
+ .joystick-ring{width:66px;height:66px}
+ .joystick-knob{width:26px;height:26px}
 }
 
+
+.map-attribution{margin-top:9px!important;padding-top:7px;border-top:1px solid rgba(210,195,245,.12);font-size:9px!important;color:rgba(210,205,226,.62)!important;letter-spacing:.02em}
 </style>
 
 <style id="jg-editor-layout-repair">
@@ -486,7 +486,6 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
       <button type="button" class="clock-mode-btn active" id="clockDay" aria-pressed="true">SIANG</button>
       <button type="button" class="clock-mode-btn" id="clockNight" aria-pressed="false">MALAM</button>
     </div>
-    <a class="clocktower-credit" href="https://sketchfab.com/3d-models/free-fire-clocktower-3d-model-by-rs-ratul-70c66345c0b745f98972eaff255a494b" target="_blank" rel="noopener noreferrer" aria-label="Atribusi map Clock Tower oleh RS Ratul, lisensi Creative Commons Attribution 4.0">CLOCK TOWER MAP · RS RATUL · CC BY 4.0</a>
     <div class="model-move-controls">
       <button type="button" class="chip move-model-btn" id="moveModelBtn" aria-pressed="false">↕ PINDAHKAN MODEL</button>
       <button type="button" class="chip move-lock-btn" id="moveLockBtn" aria-label="Kunci posisi model" title="Kunci posisi model" hidden>X</button>
@@ -533,6 +532,7 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
           <p><b>RESET KAMERA:</b> mengembalikan sudut dan jarak kamera ke posisi awal.</p>
           <p><b>PINDAHKAN MODEL:</b> aktifkan tombol tersebut, lalu seret analog untuk memindahkan model di atas map. Tekan <b>X</b> untuk mengunci posisi terakhir.</p>
           <p><b>SIANG / MALAM:</b> ubah warna langit dan pencahayaan lingkungan dari tombol di kanan atas preview.</p>
+          <p class="map-attribution">Aset map Clock Tower: model 3D oleh RS Ratul · Lisensi CC BY 4.0.</p>
         </div>
       </details>
       <details class="guide-section">
@@ -10802,7 +10802,7 @@ function initViewer(){
   resize();window.addEventListener('resize',resize);bindOrbit(cv);updateCamera();weatherLastFrame=performance.now();requestAnimationFrame(loop);
 }
 function resize(){if(!renderer)return;const r=$('#viewer').parentElement.getBoundingClientRect();const w=Math.max(1,r.width),h=Math.max(1,r.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-function clampZoom(v){return Math.max(.58,Math.min(2.65,v))}
+function clampZoom(v){const n=Number(v);return Math.max(.03,Number.isFinite(n)?n:.03)}
 function pointerGap(){const p=[...cameraPointers.values()];if(p.length<2)return 0;return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
 function updateCamera(){
   if(!camera)return;
@@ -10833,7 +10833,7 @@ function bindOrbit(cv){
     const dx=e.clientX-lx,dy=e.clientY-ly;
     // Drag mengorbitkan kamera mengelilingi model; root/model tidak diputar atau digeser.
     camAzimuth-=dx*.008;
-    camElevation=Math.max(.045,Math.min(1.28,camElevation-dy*.0075));
+    camElevation=Math.max(-1.12,Math.min(1.12,camElevation-dy*.0075));
     lx=e.clientX;ly=e.clientY;updateCamera();e.preventDefault();
   });
   const finish=e=>{
@@ -11055,7 +11055,7 @@ function updateWeatherFrame(dt,elapsed){
   weatherFloorMaterial.roughness=.52-(.34*weatherWetness);
   weatherFloorMaterial.metalness=.07+(.22*weatherWetness);
   weatherFloorGlow.opacity=mix(weatherFloorGlow.opacity,.32+weatherRainActive*.08);
-  weatherFogWall.material.opacity=mix(weatherFogWall.material.opacity,weatherTarget.fogWall);
+  weatherFogWall.material.opacity=mix(weatherFogWall.material.opacity,dayNight==='night'?.78:.88);
   if(weatherNearFogMaterial){
     weatherNearFogMaterial.opacity=mix(weatherNearFogMaterial.opacity,weatherTarget.nearFog||0);
     weatherNearFogMaterial.color.lerp(weatherTarget.fogColor,k);
@@ -11846,7 +11846,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
-  $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=.22;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
+  $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=-.10;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
   $('#btnRot').addEventListener('click',()=>{state.autoRot=!state.autoRot;$('#btnRot').classList.toggle('on',state.autoRot)});
   ['#closeModel','#closeEdit','#closeVersion','#closeGuide'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
 });
@@ -11871,33 +11871,100 @@ window.addEventListener('DOMContentLoaded',()=>{
     const ctx=skyCanvas.getContext('2d');
     const g=ctx.createLinearGradient(0,0,0,512);
     if(mode==='night'){
-      g.addColorStop(0,'#050b18');g.addColorStop(.42,'#0b1830');g.addColorStop(.76,'#152842');g.addColorStop(1,'#24364a');
+      g.addColorStop(0,'#10152c');g.addColorStop(.30,'#1c2145');g.addColorStop(.62,'#3c356d');g.addColorStop(.84,'#57477e');g.addColorStop(1,'#76618f');
     }else{
-      g.addColorStop(0,'#4e91c4');g.addColorStop(.38,'#79b4dc');g.addColorStop(.72,'#a9d2e6');g.addColorStop(1,'#d9e9e9');
+      g.addColorStop(0,'#3989c5');g.addColorStop(.32,'#66aee0');g.addColorStop(.67,'#9bd0ed');g.addColorStop(.88,'#c6e4ef');g.addColorStop(1,'#e0eef1');
     }
     ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
     if(mode==='night'){
-      const horizon=ctx.createLinearGradient(0,350,0,512);
-      horizon.addColorStop(0,'rgba(69,91,119,0)');horizon.addColorStop(1,'rgba(63,83,106,.22)');
-      ctx.fillStyle=horizon;ctx.fillRect(0,350,512,162);
+      const horizon=ctx.createLinearGradient(0,330,0,512);
+      horizon.addColorStop(0,'rgba(81,69,139,0)');horizon.addColorStop(.55,'rgba(87,72,148,.16)');horizon.addColorStop(1,'rgba(103,83,158,.30)');
+      ctx.fillStyle=horizon;ctx.fillRect(0,330,512,182);
     }
     skyTexture.needsUpdate=true;
+    paintHorizonWall(mode);
   }
 
+  let starColorAttribute=null, twinkleStars=[];
   function makeStars(){
     if(!scene||stars)return;
-    const positions=[];
+    const positions=[],colors=[];
     let seed=74021;
     const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-    for(let i=0;i<58;i++){
-      const radius=18+rand()*13;
+    const total=92, radius=250;
+    for(let i=0;i<total;i++){
       const az=rand()*Math.PI*2;
-      const elev=.22+rand()*1.12;
-      positions.push(Math.sin(az)*Math.cos(elev)*radius,Math.sin(elev)*radius,Math.cos(az)*Math.cos(elev)*radius);
+      const elev=.025+rand()*1.50;
+      const ce=Math.cos(elev),se=Math.sin(elev);
+      positions.push(Math.sin(az)*ce*radius,se*radius,Math.cos(az)*ce*radius);
+      const base=.62+rand()*.34;
+      colors.push(base,base*(.97+rand()*.03),Math.min(1,base*1.08));
+      // Hanya sebagian kecil bintang berkedip; sisanya tetap stabil.
+      if(i<15)twinkleStars.push({index:i,phase:rand()*Math.PI*2,speed:.75+rand()*1.35,base});
     }
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-    starsMaterial=new THREE.PointsMaterial({color:0xeaf2ff,size:.055,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true,fog:false});
-    stars=new THREE.Points(geo,starsMaterial);stars.frustumCulled=false;stars.renderOrder=2;scene.add(stars);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    starColorAttribute=new THREE.Float32BufferAttribute(colors,3);geo.setAttribute('color',starColorAttribute);
+    starsMaterial=new THREE.PointsMaterial({color:0xffffff,size:1.8,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.96,depthWrite:false,depthTest:false,fog:false});
+    stars=new THREE.Points(geo,starsMaterial);stars.frustumCulled=false;stars.renderOrder=10000;stars.visible=false;scene.add(stars);
+  }
+  function updateStarTwinkle(elapsed){
+    if(!stars||!starColorAttribute||dayNight!=='night')return;
+    const a=starColorAttribute.array;
+    for(const star of twinkleStars){
+      const pulse=.34+.66*(.5+.5*Math.sin(elapsed*star.speed+star.phase));
+      const v=star.base*pulse,k=star.index*3;
+      a[k]=v;a[k+1]=v*.98;a[k+2]=Math.min(1,v*1.08);
+    }
+    starColorAttribute.needsUpdate=true;
+  }
+
+  // 360-degree cloud wall that hides the map's cut edge in both lighting modes.
+  let horizonCanvas=null,horizonTexture=null,horizonWallRadius=6.2;
+  function paintHorizonWall(mode){
+    if(!horizonCanvas||!horizonTexture)return;
+    const ctx=horizonCanvas.getContext('2d'),w=horizonCanvas.width,h=horizonCanvas.height;
+    ctx.clearRect(0,0,w,h);
+    const night=mode==='night';
+    const haze=ctx.createLinearGradient(0,0,0,h);
+    if(night){
+      haze.addColorStop(0,'rgba(71,62,133,0)');haze.addColorStop(.16,'rgba(76,67,142,.18)');haze.addColorStop(.42,'rgba(100,83,166,.55)');haze.addColorStop(.68,'rgba(92,76,151,.42)');haze.addColorStop(1,'rgba(69,61,123,.10)');
+    }else{
+      haze.addColorStop(0,'rgba(111,190,231,0)');haze.addColorStop(.13,'rgba(107,191,235,.20)');haze.addColorStop(.40,'rgba(153,216,243,.57)');haze.addColorStop(.68,'rgba(205,235,247,.48)');haze.addColorStop(1,'rgba(126,190,223,.12)');
+    }
+    ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+    let seed=night?9137:6139;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+    const tones=night?[[122,108,190],[100,93,174],[154,132,202]]:[[218,244,255],[178,225,248],[142,206,239]];
+    for(let i=0;i<92;i++){
+      const x=rand()*w,y=150+rand()*235,rx=24+rand()*74,ry=12+rand()*36;
+      const c=tones[Math.floor(rand()*tones.length)],alpha=(.06+rand()*.16)*(night?.78:1);
+      for(const shift of [-w,0,w]){
+        const gx=x+shift,gr=ctx.createRadialGradient(gx,y,2,gx,y,rx);
+        gr.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},${alpha})`);
+        gr.addColorStop(.54,`rgba(${c[0]},${c[1]},${c[2]},${alpha*.44})`);
+        gr.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
+        ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(gx,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+    }
+    horizonTexture.needsUpdate=true;
+    if(weatherFogWall&&weatherFogWall.material){
+      weatherFogWall.material.opacity=night?.78:.88;
+      weatherFogWall.material.color.set(night?0xd2c7ff:0xeaf8ff);
+      weatherFogWall.material.needsUpdate=true;
+    }
+  }
+  function configureHorizonWall(mapSize,scale){
+    if(!scene||!weatherFogWall)return;
+    horizonWallRadius=Math.max(mapSize.x,mapSize.z)*scale*.73;
+    horizonCanvas=document.createElement('canvas');horizonCanvas.width=1024;horizonCanvas.height=512;
+    horizonTexture=new THREE.CanvasTexture(horizonCanvas);horizonTexture.wrapS=THREE.RepeatWrapping;horizonTexture.wrapT=THREE.ClampToEdgeWrapping;horizonTexture.generateMipmaps=true;
+    const material=weatherFogWall.material;
+    if(material.map&&material.map!==horizonTexture)material.map.dispose?.();
+    material.map=horizonTexture;material.transparent=true;material.depthWrite=false;material.depthTest=true;material.side=THREE.DoubleSide;material.fog=false;
+    weatherFogWall.geometry.dispose();
+    weatherFogWall.geometry=new THREE.CylinderGeometry(horizonWallRadius,horizonWallRadius,9.5,160,1,true);
+    weatherFogWall.position.set(0,3.55,0);weatherFogWall.rotation.set(0,0,0);weatherFogWall.visible=true;weatherFogWall.renderOrder=-2;
+    paintHorizonWall(dayNight);
   }
 
   function makeSky(){
@@ -11916,7 +11983,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(!scene)return;
     // Reuse the old soft cloud texture and move the cloud band closer to the map edges.
     (weatherClouds||[]).forEach((c,i)=>{
-      c.radius=6.9+(i%7)*.30;
+      c.radius=horizonWallRadius*.90+(i%7)*.22;
       c.baseY=2.35+(i%6)*.16;
       c.width=4.7+(i%5)*.55;c.height=1.55+(i%4)*.25;
       c.speed=(i%2?1:-1)*(.0010+(i%5)*.0002);
@@ -11924,20 +11991,21 @@ window.addEventListener('DOMContentLoaded',()=>{
       c.sprite.position.set(Math.sin(c.angle)*c.radius,c.baseY,Math.cos(c.angle)*c.radius);
       c.sprite.material.depthWrite=false;
     });
-    if(weatherFogWall)weatherFogWall.visible=false;
     if(weatherNearFogMaterial)weatherNearFogMaterial.opacity=0;
     if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
+    // Cloud curtain sits just beyond the outer map geometry, not in front of the tower.
+    if(weatherFogWall){weatherFogWall.visible=true;weatherFogWall.position.set(0,3.55,0);}
 
     const cloudMap=weatherCloudMaterial&&weatherCloudMaterial.map;
     if(cloudMap){
       const mat=new THREE.SpriteMaterial({map:cloudMap,color:0xf0f4fa,transparent:true,opacity:.15,depthWrite:false,fog:false});
-      for(let i=0;i<18;i++){
-        const angle=(i/18)*Math.PI*2+.16;
-        const radius=8.1+(i%4)*.40;
+      for(let i=0;i<30;i++){
+        const angle=(i/30)*Math.PI*2+.16;
+        const radius=horizonWallRadius*.98+(i%4)*.20;
         const sprite=new THREE.Sprite(mat);
-        const w=4.3+(i%5)*.55,h=1.25+(i%3)*.26;
+        const w=3.9+(i%5)*.48,h=1.15+(i%3)*.24;
         sprite.scale.set(w,h,1);
-        sprite.position.set(Math.sin(angle)*radius,4.0+(i%4)*.42,Math.cos(angle)*radius);
+        sprite.position.set(Math.sin(angle)*radius,3.55+(i%5)*.42,Math.cos(angle)*radius);
         scene.add(sprite);
         upperClouds.push({sprite,angle,radius,baseY:sprite.position.y,speed:(i%2?1:-1)*(.00045+(i%4)*.00012)});
       }
@@ -11969,8 +12037,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     }
     window.__clocktowerTarget=target;
     setSkyPalette(dayNight);
-    if(starsMaterial)starsMaterial.opacity=night?.88:0;
-    if(stars)stars.visible=night;
+    if(starsMaterial)starsMaterial.opacity=night?.96:0;
+    if(stars){stars.visible=night;if(camera)stars.position.copy(camera.position);}
+    paintHorizonWall(dayNight);
     if(weatherCloudMaterial){weatherCloudMaterial.color.copy(target.cloud);weatherCloudMaterial.opacity=target.cloudOpacity;}
     upperClouds.forEach(c=>{c.sprite.material.color.copy(target.cloud);c.sprite.material.opacity=night?.12:.15;});
     if(weatherSunGroup)weatherSunGroup.visible=!night;
@@ -11991,6 +12060,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(scene.background&&scene.background.isColor)scene.background.lerp(t.bg,k);
     if(scene.fog){scene.fog.color.lerp(t.fog,k);scene.fog.density+=( (dayNight==='night'?.009:.006)-scene.fog.density)*k;}
     if(skyMesh&&camera)skyMesh.position.copy(camera.position);
+    if(stars&&camera)stars.position.copy(camera.position);
   }
 
   function groundSnap(){
@@ -12081,7 +12151,7 @@ window.addEventListener('DOMContentLoaded',()=>{
             mats.forEach(m=>{m.needsUpdate=true;});
           }
         });
-        scene.add(mapRoot);mapReady=true;
+        scene.add(mapRoot);mapReady=true;configureHorizonWall(size,scale);
         mapSpawn={x:-center.x*scale,z:-center.z*scale,y:0.4};
         mapBounds={minX:-size.x*scale*.42,maxX:size.x*scale*.42,minZ:-size.z*scale*.42,maxZ:size.z*scale*.42};
         const names=[];mapRoot.traverse(o=>{if(o.isMesh&&o.name)names.push(o.name);});
@@ -12099,14 +12169,15 @@ window.addEventListener('DOMContentLoaded',()=>{
         // Snap ke permukaan lantai terdekat agar model tidak melayang/menembus map.
         if(!userMovedModel){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;}
         groundSnap();
+        mapSpawn.y=root.position.y;
         // Use map as the floor; model shadows now fall onto the actual map mesh.
         if(floorGroup)floorGroup.visible=false;
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
-        camBase=.56;
+        camBase=.46;
         camAzimuth=0;
-        camElevation=.22;
-        dist=1;
+        camElevation=-.10;
+        dist=.92;
         camera.fov=45;
         camera.updateProjectionMatrix();
         camTargetY=root.position.y+Math.max(.05,modelHeight*.54);
@@ -12132,21 +12203,25 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(typeof updateCamera==='function'){
       updateCamera=function(){
         if(!camera)return;
-        const cx=root?root.position.x:0,cz=root?root.position.z:0;
-        const targetY=root
-          ?root.position.y+Math.max(.05,modelHeight*.54)
-          :camTargetY;
-        const radius=Math.max(.34,camBase*dist),ce=Math.cos(camElevation),se=Math.sin(camElevation);
-        // Third-person: kamera berada dekat di belakang dan sedikit di atas model.
-        // Offset dipertahankan terhadap root sehingga kamera mengikuti setiap perpindahan analog.
-        const cameraY=targetY+se*radius+Math.max(.028,modelHeight*.36);
+        const hasModel=!!(root&&curMesh&&curMesh.isMesh&&curMesh.visible&&root.visible);
+        const cx=hasModel?root.position.x:(mapReady?mapSpawn.x:0);
+        const cz=hasModel?root.position.z:(mapReady?mapSpawn.z:0);
+        const targetY=hasModel
+          ?root.position.y+Math.max(.025,modelHeight*.52)
+          :(mapReady?mapSpawn.y+.38:camTargetY);
+        const radius=Math.max(.035,camBase*dist);
+        // Kamera berada dekat di belakang karakter. Pitch terpisah dari tinggi kamera:
+        // geser jari ke atas benar-benar melihat ke atas, ke bawah melihat ke bawah.
+        const cameraY=targetY+Math.max(.075,hasModel?modelHeight*.20:.16);
+        const lookY=targetY+Math.tan(camElevation)*radius;
         camera.position.set(
-          cx+Math.sin(camAzimuth)*ce*radius,
+          cx+Math.sin(camAzimuth)*radius,
           cameraY,
-          cz+Math.cos(camAzimuth)*ce*radius
+          cz+Math.cos(camAzimuth)*radius
         );
-        camera.lookAt(cx,targetY,cz);
+        camera.lookAt(cx,lookY,cz);
         if(skyMesh)skyMesh.position.copy(camera.position);
+        if(stars)stars.position.copy(camera.position);
       };
     }
     if(typeof setGeometry==='function'){
@@ -12182,7 +12257,8 @@ window.addEventListener('DOMContentLoaded',()=>{
         c.sprite.position.y=c.baseY+Math.sin(elapsed*.022+c.angle)*.025;
       });
       if(weatherSunGroup)weatherSunGroup.visible=dayNight==='day';
-      if(stars)stars.visible=dayNight==='night';
+      if(stars){stars.visible=dayNight==='night';if(camera)stars.position.copy(camera.position);}
+      updateStarTwinkle(elapsed);
     };
   }
 
