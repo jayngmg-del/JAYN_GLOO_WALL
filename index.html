@@ -168,12 +168,62 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   .editor-preview-sticky .texture-preview{width:min(100%,380px)}
 }
 
+
+/* ===== Category picker + direct photo texture controls ===== */
+#stageHomeAnchor{display:none}
+.category-chip{position:absolute!important;top:10px;left:10px;right:auto;bottom:auto;z-index:8;display:flex;align-items:center;gap:7px;min-height:34px;padding:6px 10px;border-radius:11px;background:rgba(13,10,19,.74);border:1px solid rgba(205,184,245,.3);box-shadow:0 5px 18px rgba(0,0,0,.25);backdrop-filter:blur(10px)}
+.category-chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.category-chip span{font-size:8px;font-weight:800;letter-spacing:.13em}
+.category-chip small{display:block;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d1c4e7;font-size:7px;letter-spacing:.04em}
+#sheetEdit .sheet-in{width:min(680px,100%);height:94dvh;max-height:94dvh}
+#sheetEdit .sheet-bd{padding:10px 12px 18px;display:flex;flex-direction:column;gap:12px}
+.edit-live-preview{flex:none;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#07060a;box-shadow:0 8px 22px rgba(0,0,0,.24)}
+.edit-live-preview .stage{height:clamp(175px,31dvh,235px);width:100%;border-radius:14px}
+.edit-live-preview .stage.in-editor-preview{height:clamp(175px,31dvh,235px)}
+.edit-live-preview .category-chip{top:8px;left:8px}
+.edit-live-preview .stage-tools{right:8px;bottom:8px}
+#editorWorkspace{gap:10px}
+.editor-canvas-shell{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto;overflow:hidden;border:1px solid rgba(205,184,245,.28);border-radius:15px;background:#09070d;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+#editorCanvas{display:block;width:100%;height:100%;object-fit:fill;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#editorCanvas:active{cursor:grabbing}
+.photo-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.photo-outline{position:absolute;left:0;top:0;width:0;height:0;border:1px solid rgba(228,211,255,.96);box-shadow:0 0 0 1px rgba(65,45,96,.45),0 0 15px rgba(205,184,245,.22);pointer-events:none}
+.photo-handle{position:absolute;z-index:3;width:29px;height:29px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid rgba(240,230,255,.82);background:rgba(20,14,29,.92);color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.45),0 0 10px rgba(205,184,245,.24);pointer-events:auto;touch-action:none;cursor:grab}
+.photo-handle:active{transform:scale(.94);background:rgba(87,67,119,.96)}
+.photo-handle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.move-handle{left:3px;top:3px}
+.zoom-handle{right:3px;top:3px}
+.resize-left{left:3px;top:50%;transform:translateY(-50%)}
+.resize-right{right:3px;top:50%;transform:translateY(-50%)}
+.resize-top{left:50%;top:3px;transform:translateX(-50%)}
+.resize-bottom{left:50%;bottom:3px;transform:translateX(-50%)}
+.resize-left svg,.resize-right svg{width:14px;height:14px}
+.resize-top svg,.resize-bottom svg{width:14px;height:14px}
+.duplicate-handle{right:3px;bottom:3px}
+.photo-action-bar{width:min(100%,460px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto}
+.photo-action{min-width:0;min-height:43px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 5px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.015));color:var(--tx);font-size:8px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.photo-action svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photo-action:disabled{opacity:.32;cursor:not-allowed}
+.photo-action:active{border-color:var(--ac);background:rgba(205,184,245,.16)}
+.editor-apply{margin-top:2px}
+.editor-status{min-height:11px;margin-top:0}
+@media(max-width:380px){
+  #sheetEdit .sheet-bd{padding:8px 9px 14px}
+  .photo-action{gap:4px;font-size:7px;letter-spacing:.04em;min-height:40px}
+  .photo-action svg{width:15px;height:15px}
+  .photo-handle{width:27px;height:27px}
+}
 </style>
 </head><body>
 <div class="card">
   <div class="top"><div class="brand" id="verLabel" aria-hidden="true"></div><div class="dot"></div></div>
-  <div class="stage">
+  <div id="stageHomeAnchor" aria-hidden="true"></div>
+  <div class="stage" id="mainStage">
     <canvas id="viewer" aria-label="Preview model 3D"></canvas>
+    <button type="button" class="chip category-chip" id="btnModel" aria-label="Buka kategori model" title="Kategori model">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>KATEGORI</span><small id="selName">—</small>
+    </button>
     <div class="empty" id="empty">PILIH MODEL</div>
     <div class="camera-hint" aria-hidden="true">GESER: KAMERA · CUBIT: ZOOM</div>
     <div class="stage-tools">
@@ -182,12 +232,11 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
     </div>
   </div>
   <div class="body">
-    <button type="button" class="btn" id="btnModel">PILIH MODEL<small id="selName">—</small></button>
     <div class="row">
-      <button type="button" class="btn" id="btnTex">TEXTURE ASLI</button>
+      <button type="button" class="btn" id="btnTex">UNDUH TEXTURE</button>
       <button type="button" class="btn" id="btnSwap">GANTI SKIN</button>
     </div>
-    <button type="button" class="btn" id="btnEditor">EDITOR</button>
+    <button type="button" class="btn" id="btnEditor">GANTI TEXTURE</button>
     <button type="button" class="btn primary" id="btnExport" disabled>
       <span class="proc-main" id="procMain">PROSES</span>
       <span class="proc-sub" id="procSub">ZIP · SIZE SAMA</span>
@@ -202,43 +251,51 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 </div></div>
 
 <div class="sheet" id="sheetEdit"><div class="sheet-in">
-  <div class="sheet-hd"><b>EDITOR TEXTURE</b><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div>
-  <div class="sheet-bd">
-    <section id="transferPanel" class="editor-panel">
-      <div class="editor-title">PREVIEW TEXTURE GLOO WALL TERPILIH</div>
-      <div class="texture-preview"><canvas id="sourcePreview" width="512" height="512"></canvas></div>
-      <button type="button" class="btn primary" id="btnTransfer">PINDAHKAN TEXTURE KE EDITOR TEXTURE</button>
-    </section>
+  <div class="sheet-hd"><b>GANTI TEXTURE</b><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div>
+  <div class="sheet-bd" id="editSheetBody">
+    <div class="edit-live-preview" id="editor3dSlot" aria-label="Preview 3D model"></div>
+    <section id="transferPanel" hidden></section>
     <section id="editorWorkspace" class="editor-panel" hidden>
-      <div class="editor-preview-sticky">
-        <div class="editor-title">PREVIEW TEXTURE</div>
-        <div class="texture-preview"><canvas id="editorCanvas" width="512" height="512" aria-label="Preview texture yang sedang diedit"></canvas></div>
-      </div>
-      <div class="editor-note">GESER FOTO LANGSUNG PADA PREVIEW UNTUK MENGATUR POSISI</div>
-      <div>
-        <div class="editor-title">PILIH FOTO AKTIF</div>
-        <div class="layer-list" id="layerList"><span class="badge">BELUM ADA FOTO</span></div>
-      </div>
-      <div class="editor-tools">
-        <div class="editor-actions">
-          <button type="button" class="btn" id="btnPickPhoto">PILIH FOTO</button>
-          <button type="button" class="btn" id="btnAddPhoto">TAMBAH FOTO</button>
-          <button type="button" class="btn" id="btnDuplicate" disabled>GANDAKAN FOTO</button>
-        </div>
-        <div class="slider"><label>ZOOM FOTO <i id="zoomValue">100%</i></label><input type="range" id="photoZoom" min="10" max="300" step="5" value="100" disabled></div>
-        <div class="slider"><label>REGANGKAN FOTO <i id="stretchValue">100%</i></label><input type="range" id="photoStretch" min="10" max="600" step="5" value="100" disabled></div>
-        <div>
-          <div class="editor-title">GESER FOTO</div>
-          <div class="editor-move">
-            <button type="button" data-move="up" aria-label="Atas" disabled>↑</button>
-            <button type="button" data-move="left" aria-label="Kiri" disabled>←</button>
-            <button type="button" data-move="down" aria-label="Bawah" disabled>↓</button>
-            <button type="button" data-move="right" aria-label="Kanan" disabled>→</button>
+      <div class="editor-canvas-shell" id="editorCanvasWrap">
+        <canvas id="editorCanvas" width="512" height="512" aria-label="Foto texture yang sedang diatur"></canvas>
+        <div class="photo-overlay" id="photoOverlay" hidden>
+          <div class="photo-outline" id="photoOutline">
+            <button type="button" class="photo-handle move-handle" id="photoMoveHandle" data-control="move" aria-label="Geser foto" title="Geser foto">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>
+            </button>
+            <button type="button" class="photo-handle zoom-handle" id="photoZoomHandle" data-control="zoom" aria-label="Perbesar atau perkecil foto" title="Zoom foto">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>
+            </button>
+            <button type="button" class="photo-handle resize-handle resize-left" data-control="left" aria-label="Regangkan sisi kiri" title="Regangkan kiri">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
+            </button>
+            <button type="button" class="photo-handle resize-handle resize-right" data-control="right" aria-label="Regangkan sisi kanan" title="Regangkan kanan">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
+            </button>
+            <button type="button" class="photo-handle resize-handle resize-top" data-control="top" aria-label="Regangkan bagian atas" title="Regangkan atas">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
+            </button>
+            <button type="button" class="photo-handle resize-handle resize-bottom" data-control="bottom" aria-label="Regangkan bagian bawah" title="Regangkan bawah">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
+            </button>
+            <button type="button" class="photo-handle duplicate-handle" id="photoDuplicateHandle" aria-label="Gandakan foto" title="Gandakan foto">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            </button>
           </div>
         </div>
-        <button type="button" class="btn" id="btnDeleteLayer" disabled>HAPUS FOTO AKTIF</button>
       </div>
-      <button type="button" class="btn primary editor-apply" id="btnApplyTexture">TERAPKAN TEXTURE KE MODEL</button>
+      <div class="photo-action-bar">
+        <button type="button" class="photo-action" id="btnPickPhoto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.2"/><path d="M18 10h.01"/></svg><span>PILIH FOTO</span>
+        </button>
+        <button type="button" class="photo-action" id="btnAddPhoto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6M12 8v6m-3-3h6"/></svg><span>TAMBAH FOTO</span>
+        </button>
+        <button type="button" class="photo-action" id="btnDuplicate" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>GANDAKAN</span>
+        </button>
+      </div>
+      <button type="button" class="btn primary editor-apply" id="btnApplyTexture">TERAPKAN TEXTURE</button>
       <div class="editor-status" id="applyStatus">TEXTURE ASLI AKTIF</div>
     </section>
   </div>
@@ -10403,7 +10460,7 @@ async function selectSwapSkin(key,skinIdx){
     toast('MODEL DAN SKIN KOMPATIBEL DIPASANG');
   }catch(e){console.error(e);toast('GAGAL MEMUAT SKIN: '+e.message)}
 }
-function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#selName').textContent=state.sel?(state.sel.skin.name+(state.swapSource?' → '+state.swapSource.skin.name:'')):'—'}
+function updateUI(){$('#btnExport').disabled=!state.sel||state.exportBusy;$('#selName').textContent=state.sel?(state.sel.skin.name+(state.swapSource?' → '+state.swapSource.skin.name:'')):'PILIH MODEL'}
 
 function openModelSheet(mode){pickerMode=mode||'select';if(pickerMode==='swap'&&!state.sel){toast('PILIH MODEL DULU');return}$('#sheetModelTitle').textContent=pickerMode==='swap'?'GANTI SKIN':'PILIH MODEL';$('#sheetModel').classList.add('on');buildModelGrid()}
 function buildModelGrid(){
@@ -10445,23 +10502,107 @@ async function thumbFor(it,rgba){thumbInit();const m=it.b.meshes[it.s.mesh];if(!
 function renderModelThumb(){if(!curMesh)return;if(!thumbRenderer){const cv=document.createElement('canvas');cv.width=cv.height=300;thumbRenderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});thumbRenderer.setSize(300,300,false);thumbScene=new THREE.Scene();thumbCam=new THREE.PerspectiveCamera(34,1,.01,100);thumbCam.position.set(0,.1,3.1);thumbCam.lookAt(0,0,0);thumbScene.add(new THREE.HemisphereLight(0xcdb8f5,0x14101c,.65));const d=new THREE.DirectionalLight(0xffffff,.82);d.position.set(2,3,4);thumbScene.add(d);const d2=new THREE.DirectionalLight(0x8f7bd6,.3);d2.position.set(-3,-1,-2);thumbScene.add(d2);thumbMat=new THREE.MeshStandardMaterial({map:canvasTex,metalness:.04,roughness:.82})}if(!thumbMesh){thumbMesh=new THREE.Mesh(curMesh.geometry,thumbMat);thumbScene.add(thumbMesh)}else thumbMesh.geometry=curMesh.geometry;thumbMesh.scale.copy(root.scale);thumbMat.map=canvasTex;thumbRenderer.render(thumbScene,thumbCam)}
 
 function showEditorState(){
-  const has=!!state.sel;$('#transferPanel').hidden=!has||state.editorReady;$('#editorWorkspace').hidden=!has||!state.editorReady;
-  if(has){drawSourcePreview();if(state.editorReady)renderEditor()}
+  const has=!!state.sel;
+  $('#transferPanel').hidden=true;
+  if(has&&!state.editorReady){
+    state.editorReady=true;state.editorLayers=[];state.activeLayer=-1;
+    state.textureApplied=true;state.hasTextureEdits=false;state.textureEdited=false;
+  }
+  $('#editorWorkspace').hidden=!has;
+  if(has)renderEditor();
 }
-function drawSourcePreview(){const cv=$('#sourcePreview'),c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);if(state.baseCanvas)c.drawImage(state.baseCanvas,0,0,cv.width,cv.height)}
-function transferTexture(){if(!state.sel){toast('PILIH MODEL DULU');return}state.editorReady=true;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;showEditorState();toast('TEXTURE DIPINDAHKAN')}
-function layerRect(layer){const img=layer.image,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,fit=Math.max(512/w,512/h),dw=w*fit*layer.scale*layer.stretch,dh=h*fit*layer.scale;return{x:256+layer.x-dw/2,y:256+layer.y-dh/2,w:dw,h:dh}}
-function renderEditor(){if(!state.editorReady||!state.baseCanvas)return;const cv=$('#editorCanvas');if(!editorCtx)editorCtx=cv.getContext('2d');editorCtx.clearRect(0,0,512,512);editorCtx.drawImage(state.baseCanvas,0,0,512,512);state.editorLayers.forEach(layer=>{const r=layerRect(layer);editorCtx.drawImage(layer.image,r.x,r.y,r.w,r.h)});updateLayerControls()}
+function layerRect(layer){
+  const img=layer.image,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+  const fit=Math.max(512/w,512/h),sx=Number(layer.stretch)||1,sy=Number(layer.stretchY)||1;
+  const dw=w*fit*layer.scale*sx,dh=h*fit*layer.scale*sy;
+  return{x:256+layer.x-dw/2,y:256+layer.y-dh/2,w:dw,h:dh};
+}
+function renderEditor(){
+  if(!state.editorReady||!state.baseCanvas)return;
+  const cv=$('#editorCanvas');if(!editorCtx)editorCtx=cv.getContext('2d');
+  editorCtx.clearRect(0,0,512,512);editorCtx.drawImage(state.baseCanvas,0,0,512,512);
+  state.editorLayers.forEach(layer=>{const r=layerRect(layer);editorCtx.drawImage(layer.image,r.x,r.y,r.w,r.h)});
+  // Update the 3D material continuously while the photo is being adjusted.
+  if(curMesh&&canvasTex)applyCanvasToModel(cv);
+  updateLayerControls();
+}
 function markEditorDirty(){state.textureApplied=false;state.hasTextureEdits=true;state.textureEdited=true;$('#applyStatus').textContent='PERUBAHAN BELUM DITERAPKAN';renderEditor()}
-function updateLayerControls(){const list=$('#layerList');list.innerHTML='';state.editorLayers.forEach((layer,i)=>{const b=document.createElement('button');b.type='button';b.className='layer-chip'+(i===state.activeLayer?' on':'');b.textContent='FOTO '+(i+1);b.onclick=()=>{state.activeLayer=i;updateLayerControls()};list.appendChild(b)});if(!state.editorLayers.length){const span=document.createElement('span');span.className='badge';span.textContent='BELUM ADA FOTO';list.appendChild(span)}const layer=state.editorLayers[state.activeLayer];const controls=['#photoZoom','#photoStretch','#btnDuplicate','#btnDeleteLayer'];controls.forEach(s=>$(s).disabled=!layer);document.querySelectorAll('[data-move]').forEach(b=>b.disabled=!layer);if(layer){$('#photoZoom').value=Math.round(layer.scale*100);$('#photoStretch').value=Math.round(layer.stretch*100);$('#zoomValue').textContent=Math.round(layer.scale*100)+'%';$('#stretchValue').textContent=Math.round(layer.stretch*100)+'%'}}
-function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
-function loadPhoto(file,mode){if(!file||!file.type.startsWith('image/')){toast('PILIH FILE FOTO');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);const active=state.editorLayers[state.activeLayer];if(mode==='replace'&&active){active.image=img;active.x=0;active.y=0;active.scale=1;active.stretch=1;markEditorDirty();toast('FOTO DIGANTI')}else addLayer(img,state.editorLayers.length===0?1:.48)};img.onerror=()=>{URL.revokeObjectURL(url);toast('FOTO TIDAK DAPAT DIBUKA')};img.src=url}
-function choosePhoto(mode){if(!state.sel){toast('PILIH MODEL DULU');return}if(!state.editorReady){transferTexture()}nextPhotoMode=mode;$('#filePhoto').click()}
-function duplicateLayer(){const l=state.editorLayers[state.activeLayer];if(!l)return;state.editorLayers.push({image:l.image,x:l.x+18,y:l.y+18,scale:l.scale,stretch:l.stretch});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DIGANDAKAN')}
-function deleteLayer(){if(state.activeLayer<0)return;state.editorLayers.splice(state.activeLayer,1);state.activeLayer=Math.min(state.activeLayer,state.editorLayers.length-1);markEditorDirty()}
-function moveLayer(direction){const l=state.editorLayers[state.activeLayer];if(!l)return;const step=18;if(direction==='left')l.x-=step;if(direction==='right')l.x+=step;if(direction==='up')l.y-=step;if(direction==='down')l.y+=step;markEditorDirty()}
-function applyTexture(){if(!state.sel||!state.editorReady){toast('PINDAHKAN TEXTURE DULU');return}renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL')}
-function bindEditorCanvasDrag(){const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;cv.addEventListener('pointerdown',e=>{const l=state.editorLayers[state.activeLayer];if(!l)return;pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;cv.setPointerCapture(pointer);e.preventDefault()});cv.addEventListener('pointermove',e=>{if(pointer===null||e.pointerId!==pointer)return;const r=cv.getBoundingClientRect();const sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height);const l=state.editorLayers[state.activeLayer];if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault()});const end=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end)}
+function updateLayerControls(){
+  const layer=state.editorLayers[state.activeLayer],overlay=$('#photoOverlay'),outline=$('#photoOutline');
+  $('#btnDuplicate').disabled=!layer;
+  if(!layer){overlay.hidden=true;return}
+  const r=layerRect(layer);overlay.hidden=false;
+  outline.style.left=(r.x/512*100)+'%';outline.style.top=(r.y/512*100)+'%';
+  outline.style.width=(r.w/512*100)+'%';outline.style.height=(r.h/512*100)+'%';
+}
+function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1,stretchY:1});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
+function loadPhoto(file,mode){
+  if(!file||!file.type.startsWith('image/')){toast('PILIH FILE FOTO');return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(url);const active=state.editorLayers[state.activeLayer];
+    if(mode==='replace'&&active){active.image=img;active.x=0;active.y=0;active.scale=1;active.stretch=1;active.stretchY=1;markEditorDirty();toast('FOTO DIGANTI')}
+    else addLayer(img,state.editorLayers.length===0?1:.48);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('FOTO TIDAK DAPAT DIBUKA')};img.src=url;
+}
+function choosePhoto(mode){
+  if(!state.sel){toast('PILIH MODEL DULU');return}
+  if(!state.editorReady)showEditorState();
+  nextPhotoMode=mode;$('#filePhoto').click();
+}
+function duplicateLayer(){
+  const l=state.editorLayers[state.activeLayer];if(!l)return;
+  state.editorLayers.push({image:l.image,x:l.x+18,y:l.y+18,scale:l.scale,stretch:l.stretch,stretchY:l.stretchY||1});
+  state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DIGANDAKAN');
+}
+function applyTexture(){
+  if(!state.sel||!state.editorReady){toast('PILIH MODEL DULU');return}
+  renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);
+  state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL');
+}
+function bindEditorCanvasDrag(){
+  const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;
+  cv.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    const rect=cv.getBoundingClientRect(),x=(e.clientX-rect.left)*512/Math.max(1,rect.width),y=(e.clientY-rect.top)*512/Math.max(1,rect.height);
+    let hit=-1;
+    for(let i=state.editorLayers.length-1;i>=0;i--){const r=layerRect(state.editorLayers[i]);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){hit=i;break}}
+    if(hit<0)return;
+    state.activeLayer=hit;updateLayerControls();pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+    try{cv.setPointerCapture(pointer)}catch(_){}e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(pointer===null||e.pointerId!==pointer)return;
+    const r=cv.getBoundingClientRect(),sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height),l=state.editorLayers[state.activeLayer];
+    if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
+  });
+  const finish=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};
+  cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
+}
+let photoInteraction=null;
+function bindPhotoHandles(){
+  document.querySelectorAll('[data-control]').forEach(handle=>{
+    handle.addEventListener('pointerdown',e=>{
+      const layer=state.editorLayers[state.activeLayer];if(!layer)return;
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      photoInteraction={id:e.pointerId,control:handle.dataset.control,x:e.clientX,y:e.clientY,layer,scale:layer.scale,stretch:layer.stretch,stretchY:layer.stretchY||1,rect:layerRect(layer)};
+      try{handle.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();e.stopPropagation();
+    });
+    handle.addEventListener('pointermove',e=>{
+      const a=photoInteraction;if(!a||a.id!==e.pointerId)return;
+      const dx=e.clientX-a.x,dy=e.clientY-a.y,l=a.layer;
+      if(a.control==='move'){const wrap=$('#editorCanvas').getBoundingClientRect();l.x+=(dx*512/Math.max(1,wrap.width));l.y+=(dy*512/Math.max(1,wrap.height));a.x=e.clientX;a.y=e.clientY}
+      else if(a.control==='zoom'){l.scale=Math.max(.12,Math.min(4,a.scale*Math.exp(-dy*.008)))}
+      else if(a.control==='left'||a.control==='right'){const outward=a.control==='left'?-dx:dx;const nw=Math.max(28,a.rect.w+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().width));l.stretch=Math.max(.08,Math.min(8,a.stretch*nw/Math.max(1,a.rect.w)))}
+      else if(a.control==='top'||a.control==='bottom'){const outward=a.control==='top'?-dy:dy;const nh=Math.max(28,a.rect.h+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().height));l.stretchY=Math.max(.08,Math.min(8,a.stretchY*nh/Math.max(1,a.rect.h)))}
+      markEditorDirty();e.preventDefault();e.stopPropagation();
+    });
+    const finish=e=>{if(photoInteraction&&photoInteraction.id===e.pointerId)photoInteraction=null};
+    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
+  });
+  $('#photoDuplicateHandle').addEventListener('click',duplicateLayer);
+}
 
 function rgbaAt(w,h,srcCanvas){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,w,h);return g.getImageData(0,0,w,h).data}
 function astcMipBytes(w,h){return Math.ceil(w/8)*Math.ceil(h/8)*16}
@@ -10619,9 +10760,26 @@ async function doExport(version){
   }catch(e){console.error(e);toast('PROSES GAGAL: '+e.message)}finally{resetProcessButton()}
 }
 
-async function downloadTexture(){if(!state.sel){toast('PILIH MODEL DULU');return}try{await initASTC();const B=await getBundle(state.sel.key),skin=state.sel.skin;let rgba=state.origRGBA;if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th)}const cv=makeCanvas(rgba,skin.tw,skin.th);cv.toBlob(blob=>{if(!blob){toast('GAGAL MEMBUAT TEXTURE');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=skin.tex+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),8000)},'image/png');toast('TEXTURE ASLI DIUNDUH')}catch(e){console.error(e);toast('GAGAL MENGUNDUH TEXTURE')}}
+async function downloadTexture(){if(!state.sel){toast('PILIH MODEL DULU');return}try{await initASTC();const B=await getBundle(state.sel.key),skin=state.sel.skin;let rgba=state.origRGBA;if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th)}const cv=makeCanvas(rgba,skin.tw,skin.th);cv.toBlob(blob=>{if(!blob){toast('GAGAL MEMBUAT TEXTURE');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=skin.tex+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),8000)},'image/png');toast('TEXTURE DIUNDUH')}catch(e){console.error(e);toast('GAGAL MENGUNDUH TEXTURE')}}
 
-function closeSheet(id){$(id).classList.remove('on')}
+function moveStageToEditor(){
+  const stage=$('#mainStage'),slot=$('#editor3dSlot');if(!stage||!slot)return;
+  if(stage.parentElement!==slot){stage.classList.add('in-editor-preview');slot.appendChild(stage)}
+  requestAnimationFrame(()=>{try{resize()}catch(e){console.warn('Preview resize:',e)}});
+}
+function restoreStageHome(){
+  const stage=$('#mainStage'),anchor=$('#stageHomeAnchor');if(!stage||!anchor)return;
+  if(stage.parentElement!==anchor.parentElement)anchor.after(stage);
+  stage.classList.remove('in-editor-preview');
+  requestAnimationFrame(()=>{try{resize()}catch(e){console.warn('Preview resize:',e)}});
+}
+function closeSheet(id){
+  $(id).classList.remove('on');
+  if(id==='#sheetEdit'){
+    if(!state.textureApplied&&state.appliedCanvas)applyCanvasToModel(state.appliedCanvas);
+    photoInteraction=null;restoreStageHome();
+  }
+}
 window.__dbg=()=>({state,astcReady,getBundle,astcDecode,astcEncode,DATA});
 window.addEventListener('DOMContentLoaded',()=>{
   try{initViewer()}catch(e){console.error(e);toast('PREVIEW 3D TIDAK DAPAT DIMUAT')}
@@ -10631,19 +10789,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnSwap').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}openModelSheet('swap')});
   $('#closeModel').addEventListener('click',()=>closeSheet('#sheetModel'));
   $('#btnTex').addEventListener('click',downloadTexture);
-  $('#btnEditor').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}showEditorState();$('#sheetEdit').classList.add('on')});
+  $('#btnEditor').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}showEditorState();$('#sheetEdit').classList.add('on');moveStageToEditor()});
   $('#closeEdit').addEventListener('click',()=>closeSheet('#sheetEdit'));
-  $('#btnTransfer').addEventListener('click',transferTexture);
   $('#btnPickPhoto').addEventListener('click',()=>choosePhoto('replace'));
   $('#btnAddPhoto').addEventListener('click',()=>choosePhoto('add'));
   $('#btnDuplicate').addEventListener('click',duplicateLayer);
-  $('#btnDeleteLayer').addEventListener('click',deleteLayer);
   $('#btnApplyTexture').addEventListener('click',applyTexture);
   $('#filePhoto').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)loadPhoto(f,nextPhotoMode);e.target.value=''});
-  $('#photoZoom').addEventListener('input',e=>{const l=state.editorLayers[state.activeLayer];if(!l)return;l.scale=Number(e.target.value)/100;markEditorDirty()});
-  $('#photoStretch').addEventListener('input',e=>{const l=state.editorLayers[state.activeLayer];if(!l)return;l.stretch=Number(e.target.value)/100;markEditorDirty()});
-  document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>moveLayer(b.dataset.move)));
   bindEditorCanvasDrag();
+  bindPhotoHandles();
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
