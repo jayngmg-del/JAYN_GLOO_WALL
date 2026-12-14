@@ -78,12 +78,12 @@ body:before{
 .sheet-hd b{font-size:10px;letter-spacing:.3em;color:var(--ac);text-transform:uppercase}
 .sheet-hd span{font-size:11px;color:var(--dim);cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
 .sheet-bd{padding:14px;overflow-y:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:9px}
-.mcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02);cursor:pointer;transition:.16s;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;align-items:stretch}
+.mcard{min-width:0;width:100%;display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.025);cursor:pointer;transition:.16s;position:relative}
 .mcard:hover{border-color:rgba(205,184,245,.5);transform:translateY(-2px)}
 .mcard.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 10px 30px -18px var(--ac)}
 .mcard img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#0a0810}
-.mcard p{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:7px 4px;color:#cfc6de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard p{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:7px 5px 3px;color:#e2d9ee;white-space:normal;overflow-wrap:anywhere;line-height:1.35;min-height:31px;margin:0}.mcard .mcard-pack{display:block;padding:0 5px 7px;text-align:center;color:#9d91b3;font-size:7px;letter-spacing:.16em;text-transform:uppercase}.mcard img.thumb-fallback{object-fit:contain;padding:14%;background:linear-gradient(145deg,#171221,#0b0910)}
 .grouphd{font-size:9px;letter-spacing:.24em;color:var(--dim);text-transform:uppercase;margin:12px 0 8px;display:flex;align-items:center;gap:8px}
 .grouphd:before{content:"";height:1px;flex:0 0 14px;background:var(--ac);opacity:.6}
 .slider{display:flex;flex-direction:column;gap:6px;margin-bottom:11px}
@@ -184,22 +184,27 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 .edit-live-preview .stage-tools{right:8px;bottom:8px}
 #editorWorkspace{gap:10px}
 .editor-canvas-shell{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto;overflow:hidden;border:1px solid rgba(205,184,245,.28);border-radius:15px;background:#09070d;box-shadow:0 12px 32px rgba(0,0,0,.25)}
-#editorCanvas{display:block;width:100%;height:100%;object-fit:fill;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#editorCanvas:active{cursor:grabbing}
-.photo-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.photo-outline{position:absolute;left:0;top:0;width:0;height:0;border:1px solid rgba(228,211,255,.96);box-shadow:0 0 0 1px rgba(65,45,96,.45),0 0 15px rgba(205,184,245,.22);pointer-events:none}
-.photo-handle{position:absolute;z-index:3;width:29px;height:29px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid rgba(240,230,255,.82);background:rgba(20,14,29,.92);color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.45),0 0 10px rgba(205,184,245,.24);pointer-events:auto;touch-action:none;cursor:grab}
-.photo-handle:active{transform:scale(.94);background:rgba(87,67,119,.96)}
-.photo-handle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.move-handle{left:3px;top:3px}
-.zoom-handle{right:3px;top:3px}
-.resize-left{left:3px;top:50%;transform:translateY(-50%)}
-.resize-right{right:3px;top:50%;transform:translateY(-50%)}
-.resize-top{left:50%;top:3px;transform:translateX(-50%)}
-.resize-bottom{left:50%;bottom:3px;transform:translateX(-50%)}
-.resize-left svg,.resize-right svg{width:14px;height:14px}
-.resize-top svg,.resize-bottom svg{width:14px;height:14px}
-.duplicate-handle{right:3px;bottom:3px}
+#editorCanvas{display:block;width:100%;height:100%;object-fit:fill;touch-action:pan-y;cursor:default;user-select:none;-webkit-user-select:none}
+#editorCanvas:active{cursor:default}
+/* Seluruh kontrol foto berada di luar area gambar agar area preview tetap bersih. */
+#editSheetBody{touch-action:pan-y;overscroll-behavior-y:contain}
+#editorCanvasWrap{touch-action:pan-y;overscroll-behavior:contain}
+#editorCanvas{touch-action:pan-y;cursor:default}
+.editor-canvas-shell.drag-mode #editorCanvas{touch-action:none;cursor:grab}
+.editor-canvas-shell.drag-mode #editorCanvas:active{cursor:grabbing}
+.photo-tool-panel{width:min(100%,520px);margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.photo-tool-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.photo-tool-group{display:flex;align-items:center;justify-content:space-around;gap:4px;min-width:0;padding:5px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025)}
+.photo-tool-group:nth-child(3){grid-column:1/-1}
+.photo-tool{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.045);color:var(--tx);cursor:pointer;touch-action:manipulation}
+.photo-tool svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.photo-tool:active:not(:disabled){background:rgba(205,184,245,.2);border-color:var(--ac)}
+.photo-tool:disabled{opacity:.28;cursor:not-allowed}
+.photo-tool-actions{display:flex;align-items:stretch;justify-content:center;gap:7px}
+.photo-tool.drag[aria-pressed="true"]{background:rgba(205,184,245,.24);border-color:var(--ac);color:#fff;box-shadow:0 0 12px -5px var(--ac)}
+.photo-tool.delete{width:42px;height:auto;min-height:44px;border:1px solid rgba(255,105,125,.28);background:rgba(190,52,78,.10);color:#ff9aaa}
+.photo-tool.delete svg{width:19px;height:19px}
+.photo-tool.delete:active:not(:disabled){background:rgba(190,52,78,.24);border-color:#ff8295}
 .photo-action-bar{width:min(100%,460px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 auto}
 .photo-action{min-width:0;min-height:43px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 5px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.015));color:var(--tx);font-size:8px;font-weight:800;letter-spacing:.08em;cursor:pointer}
 .photo-action svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -211,9 +216,214 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   #sheetEdit .sheet-bd{padding:8px 9px 14px}
   .photo-action{gap:4px;font-size:7px;letter-spacing:.04em;min-height:40px}
   .photo-action svg{width:15px;height:15px}
-  .photo-handle{width:27px;height:27px}
+  .photo-tool{width:25px;height:29px}
+  .photo-tool-group{gap:1px;padding:3px}
+  .photo-tool.delete{width:38px}
+  .photo-tool-actions{gap:5px}
+}
+/* Header kontrol mode layar luas */
+.edit-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.desktop-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(205,184,245,.08);color:var(--ac);font-size:9px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.desktop-toggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-hd .desktop-toggle span{display:inline;border:0;padding:0;border-radius:0;color:inherit;font-size:9px;letter-spacing:.08em;cursor:inherit}
+.desktop-toggle[aria-pressed="true"]{background:rgba(205,184,245,.2);border-color:var(--ac);color:#fff}
+
+/* Mode Desktop hanya memperluas kanvas kerja. Urutan tetap vertikal:
+   preview 3D -> foto -> kontrol foto -> tombol foto -> terapkan texture. */
+#sheetEdit.desktop-mode{align-items:center;justify-content:center;padding:1.5vh 1.5vw}
+#sheetEdit.desktop-mode .sheet-in{width:min(1180px,98vw);height:97dvh;max-height:97dvh;border-radius:18px}
+#sheetEdit.desktop-mode .sheet-hd{flex:none;padding:13px 16px}
+#sheetEdit.desktop-mode #editSheetBody{display:flex;flex:1;min-height:0;flex-direction:column;align-items:stretch;gap:15px;padding:14px 16px 22px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#sheetEdit.desktop-mode .edit-live-preview{width:100%;max-width:1080px;margin:0 auto;flex:none;position:relative;top:auto}
+#sheetEdit.desktop-mode .edit-live-preview .stage,
+#sheetEdit.desktop-mode .edit-live-preview .stage.in-editor-preview{height:clamp(250px,38dvh,430px)}
+#sheetEdit.desktop-mode #editorWorkspace{display:flex;width:100%;max-width:1080px;min-width:0;margin:0 auto;flex-direction:column;gap:12px}
+#sheetEdit.desktop-mode .editor-canvas-shell{width:min(100%,760px);margin:0 auto}
+#sheetEdit.desktop-mode .photo-tool-panel,
+#sheetEdit.desktop-mode .photo-action-bar{width:min(100%,760px);max-width:760px;margin-left:auto;margin-right:auto}
+#sheetEdit.desktop-mode .photo-tool{width:40px;height:40px}
+#sheetEdit.desktop-mode .photo-tool svg{width:19px;height:19px}
+#sheetEdit.desktop-mode .photo-action{min-height:46px;font-size:9px}
+
+/* Toolbar selalu di luar bingkai foto dan mudah disentuh pada HP. */
+#editorWorkspace{display:flex;flex-direction:column;gap:10px;min-width:0}
+#editorCanvasWrap{order:0;touch-action:pan-y;overscroll-behavior:contain}
+#photoToolPanel{order:1;width:min(100%,760px);max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+#photo-action-bar,.photo-action-bar{order:2;width:min(100%,760px);max-width:760px;margin:0 auto}
+#btnApplyTexture{order:3}
+.photo-tool{width:38px;height:38px}
+.photo-tool svg{width:18px;height:18px}
+.photo-tool-actions{align-items:center}
+@media(max-width:420px){
+  #sheetEdit .sheet-hd{gap:8px;padding:12px 11px}
+  .edit-head-actions{gap:6px}
+  .desktop-toggle{min-height:34px;padding:6px 8px;font-size:8px;gap:5px}
+  .sheet-hd .desktop-toggle span{font-size:8px}
+  #sheetEdit .sheet-bd{padding:9px 10px 16px}
+  .photo-tool-panel{gap:6px}
+  .photo-tool-groups{gap:5px}
+  .photo-tool-group{gap:3px;padding:4px}
+  .photo-tool{width:34px;height:36px}
+  .photo-tool svg{width:17px;height:17px}
+  .photo-tool.delete{width:40px;min-height:42px}
+  .photo-action{min-height:42px;font-size:7.5px}
+}
+@media(max-width:350px){
+  .photo-tool-panel{grid-template-columns:minmax(0,1fr) 38px}
+  .photo-tool-groups{grid-template-columns:minmax(0,1fr)}
+  .photo-tool-group:nth-child(3){grid-column:auto}
+  .photo-tool{width:38px;height:38px}
+  .photo-tool-actions{flex-direction:column}
 }
 </style>
+
+<style id="jg-editor-layout-repair">
+#editSheetBody{touch-action:pan-y;overscroll-behavior-y:contain}
+#editorCanvasWrap{touch-action:pan-y;overscroll-behavior:contain}
+#editorCanvas{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.editor-canvas-shell.drag-mode #editorCanvas{touch-action:none}
+/* The toolbar is a sibling of the image frame, never an overlay inside it. */
+#photoToolPanel{position:relative;z-index:1}
+</style>
+
+<style id="jg-weather-system-styles">
+.weather-control{position:absolute;top:10px;right:10px;z-index:12;display:block;max-width:calc(100% - 24px)}
+.weather-trigger{display:flex;align-items:center;gap:6px;min-height:32px;max-width:168px;padding:6px 9px;border:1px solid rgba(205,184,245,.28);border-radius:10px;background:rgba(9,9,15,.66);color:#eeeaf7;font-size:8px;font-weight:800;letter-spacing:.1em;white-space:nowrap;backdrop-filter:blur(9px);box-shadow:0 5px 16px rgba(0,0,0,.2)}
+.weather-trigger svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#d7c9f4}
+.weather-trigger span{max-width:112px;overflow:hidden;text-overflow:ellipsis}
+.weather-trigger .weather-chevron{width:12px;height:12px;opacity:.7}
+.weather-menu{position:absolute;top:calc(100% + 7px);right:0;width:min(184px,calc(100vw - 40px));display:grid;gap:4px;padding:6px;border:1px solid rgba(205,184,245,.24);border-radius:12px;background:rgba(10,9,16,.91);box-shadow:0 12px 32px rgba(0,0,0,.46);backdrop-filter:blur(13px)}
+.weather-menu[hidden]{display:none!important}
+.weather-option{display:flex;align-items:center;gap:9px;width:100%;min-height:32px;padding:7px 8px;border:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.035);color:#d9d3e5;text-align:left;font-size:8px;font-weight:800;letter-spacing:.09em}
+.weather-option svg{width:16px;height:16px;flex:none;fill:none;stroke:#cfc2e9;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.weather-option[aria-pressed="true"]{border-color:rgba(205,184,245,.52);background:rgba(205,184,245,.16);color:#fff}
+.weather-option:active{background:rgba(205,184,245,.23)}
+@media(max-width:380px){.weather-trigger{min-height:30px;padding:5px 7px;font-size:7px;gap:4px}.weather-trigger span{max-width:92px}.weather-option{min-height:30px}}
+</style>
+
+<style id="jg-weather-guide-refinement">
+/* Preview lebih tinggi dan sedikit terangkat agar ruang pandang 3D lebih lega. */
+.card{transform:translateY(-7px)}
+.stage{height:318px}
+.edit-live-preview .stage,
+.edit-live-preview .stage.in-editor-preview{height:clamp(218px,36dvh,286px)}
+@media(max-width:420px){
+  .card{transform:translateY(-5px)}
+  .stage{height:286px}
+  .edit-live-preview .stage,
+  .edit-live-preview .stage.in-editor-preview{height:clamp(205px,34dvh,265px)}
+}
+.guide-open-btn{border-color:rgba(205,184,245,.3);background:linear-gradient(180deg,rgba(205,184,245,.12),rgba(255,255,255,.02));color:#e8defa}
+#guideSheet{z-index:75;align-items:center;padding:12px}
+#guideSheet .guide-sheet-in{width:min(700px,100%);max-height:92dvh;border-radius:20px;overflow:hidden}
+#guideSheet .sheet-hd{flex:none}
+#guideSheet .guide-content{padding:13px 14px 18px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:9px}
+.guide-intro{padding:13px;border:1px solid rgba(205,184,245,.22);border-radius:13px;background:linear-gradient(145deg,rgba(205,184,245,.12),rgba(255,255,255,.025))}
+.guide-intro strong{display:block;color:#f0eaff;font-size:10px;letter-spacing:.15em}
+.guide-intro p{margin-top:6px;color:#bdb4cc;font-size:10px;line-height:1.6;letter-spacing:.02em;text-transform:none}
+.guide-section{border:1px solid rgba(205,184,245,.16);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+.guide-section summary{display:flex;align-items:center;gap:10px;min-height:43px;padding:9px 11px;color:#eee8fa;font-size:9px;font-weight:900;letter-spacing:.12em;cursor:pointer;list-style:none}
+.guide-section summary::-webkit-details-marker{display:none}
+.guide-section summary:after{content:'+';margin-left:auto;color:#cdb8f5;font-size:17px;font-weight:500}
+.guide-section[open] summary:after{content:'−'}
+.guide-num{display:grid;place-items:center;width:25px;height:25px;flex:none;border:1px solid rgba(205,184,245,.24);border-radius:8px;background:rgba(205,184,245,.09);color:#d8c9f7;font-size:8px}
+.guide-copy{padding:0 12px 12px 46px;color:#bcb4c9;font-size:9.5px;line-height:1.65;letter-spacing:.015em;text-transform:none}
+.guide-copy p+p{margin-top:7px}
+.guide-copy b{color:#eee8fa}
+.guide-support{display:flex;gap:0;width:100%;min-width:0;padding:10px;border:1px solid rgba(98,205,155,.26);border-radius:13px;background:linear-gradient(145deg,rgba(39,132,92,.13),rgba(255,255,255,.025))}
+.guide-support strong{display:block;color:#e6fff1;font-size:9px;line-height:1.5;letter-spacing:.1em}
+.guide-support p{margin-top:5px;color:#b7cbbf;font-size:9px;line-height:1.55;text-transform:none;letter-spacing:.02em}
+.guide-support-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;padding:10px 12px;border:1px solid rgba(98,205,155,.48);border-radius:11px;background:linear-gradient(135deg,rgba(37,211,102,.22),rgba(24,110,74,.22));color:#eafff2;text-decoration:none;font-size:9.5px;font-weight:900;letter-spacing:.12em}
+.guide-support-btn svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:#eafff2;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.guide-support-btn:active{background:rgba(33,144,91,.3)}
+@media(max-width:420px){
+  #guideSheet{padding:8px}
+  #guideSheet .guide-sheet-in{max-height:94dvh;border-radius:17px}
+  #guideSheet .guide-content{padding:10px;gap:7px}
+  .guide-section summary{min-height:41px;padding:8px;font-size:8px;letter-spacing:.08em}
+  .guide-copy{padding:0 9px 10px 40px;font-size:9px}
+}
+</style>
+
+
+<style id="jg-weather-polish-final">
+@keyframes glooFeatureEnter{from{opacity:0;transform:translate3d(0,13px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes glooTextEnter{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:blur(0)}}
+@keyframes glooMenuEnter{from{opacity:0;transform:translate3d(0,-7px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes glooGuideEnter{from{opacity:0;transform:translate3d(0,10px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes glooGuideCopy{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.card>.top{animation:glooFeatureEnter .48s .02s both}
+.card>.stage{animation:glooFeatureEnter .58s .08s both}
+.card>.body>*{animation:glooFeatureEnter .48s both}
+.card>.body>*:nth-child(1){animation-delay:.12s}
+.card>.body>*:nth-child(2){animation-delay:.18s}
+.card>.body>*:nth-child(3){animation-delay:.24s}
+.card>.body>*:nth-child(4){animation-delay:.30s}
+.category-chip,.weather-trigger,.camera-hint,.stage-tools{animation:glooTextEnter .58s .32s both}
+.weather-menu:not([hidden]){transform-origin:top right;animation:glooMenuEnter .2s ease-out both}
+.weather-menu:not([hidden]) .weather-option{animation:glooFeatureEnter .22s ease-out both}
+.weather-menu:not([hidden]) .weather-option:nth-child(1){animation-delay:.015s}
+.weather-menu:not([hidden]) .weather-option:nth-child(2){animation-delay:.035s}
+.weather-menu:not([hidden]) .weather-option:nth-child(3){animation-delay:.055s}
+.weather-menu:not([hidden]) .weather-option:nth-child(4){animation-delay:.075s}
+.weather-menu:not([hidden]) .weather-option:nth-child(5){animation-delay:.095s}
+
+/* Panel panduan: header tetap, seluruh isi menjadi area scroll yang benar-benar fleksibel. */
+#guideSheet{align-items:center;justify-content:center;padding:10px;overflow:hidden}
+#guideSheet .guide-sheet-in{display:flex;flex-direction:column;width:min(720px,100%);height:min(90dvh,820px);max-height:calc(100dvh - 20px);min-height:0;overflow:hidden;border-radius:19px}
+#guideSheet .sheet-hd{flex:0 0 auto;min-width:0}
+#guideSheet .guide-content{display:flex;flex:1 1 auto;flex-direction:column;gap:9px;width:100%;min-width:0;min-height:0;padding:12px 13px 16px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(205,184,245,.5) rgba(255,255,255,.04)}
+#guideSheet .guide-content>*{flex:0 0 auto;min-width:0;width:100%;max-width:100%}
+.guide-intro{padding:12px}
+.guide-intro strong{font-size:10.5px;line-height:1.4;letter-spacing:.11em;overflow-wrap:anywhere}
+.guide-intro p{font-size:10.5px;line-height:1.62;overflow-wrap:anywhere}
+.guide-section{width:100%;min-width:0;overflow:hidden}
+.guide-section summary{min-height:44px;gap:9px;padding:9px 11px;font-size:9.5px;line-height:1.4;letter-spacing:.075em}
+.guide-section summary span:nth-child(2){flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.guide-num{width:26px;height:26px;font-size:8.5px}
+.guide-copy{width:100%;min-width:0;padding:0 12px 12px 46px;font-size:10.5px;line-height:1.65;letter-spacing:0;overflow-wrap:anywhere;word-break:normal}
+.guide-copy p{max-width:100%;margin:0;overflow-wrap:anywhere}
+.guide-copy p+p{margin-top:8px}
+.guide-copy b{font-weight:800}
+.guide-support{width:100%;min-width:0;padding:12px}
+.guide-support strong{font-size:9.5px;line-height:1.5;overflow-wrap:anywhere}
+.guide-support p{font-size:10.5px;line-height:1.6;overflow-wrap:anywhere}
+.guide-support-btn{min-height:42px;font-size:9.5px}
+#guideSheet.on .guide-sheet-in{animation:glooGuideEnter .26s cubic-bezier(.2,.8,.2,1) both}
+#guideSheet.on .guide-intro{animation:glooFeatureEnter .3s .035s both}
+#guideSheet.on .guide-section{animation:glooFeatureEnter .28s ease-out both}
+#guideSheet.on .guide-section:nth-of-type(2){animation-delay:.035s}
+#guideSheet.on .guide-section:nth-of-type(3){animation-delay:.055s}
+#guideSheet.on .guide-section:nth-of-type(4){animation-delay:.075s}
+#guideSheet.on .guide-section:nth-of-type(5){animation-delay:.095s}
+#guideSheet.on .guide-section:nth-of-type(6){animation-delay:.115s}
+#guideSheet.on .guide-section:nth-of-type(7){animation-delay:.135s}
+#guideSheet.on .guide-section:nth-of-type(8){animation-delay:.155s}
+#guideSheet .guide-section[open] .guide-copy{animation:glooGuideCopy .2s ease-out both}
+#guideSheet.on .guide-support{animation:glooFeatureEnter .3s .18s both}
+@media(max-width:420px){
+  #guideSheet{padding:7px}
+  #guideSheet .guide-sheet-in{height:94dvh;max-height:calc(100dvh - 14px);border-radius:16px}
+  #guideSheet .guide-content{gap:7px;padding:9px 9px 13px}
+  .guide-intro{padding:10px}
+  .guide-intro strong{font-size:10px}
+  .guide-intro p{font-size:10px;line-height:1.58}
+  .guide-section summary{min-height:42px;padding:8px 9px;gap:8px;font-size:9px;letter-spacing:.055em}
+  .guide-copy{padding:0 9px 10px 42px;font-size:10px;line-height:1.6}
+  .guide-copy p+p{margin-top:7px}
+  .guide-support{padding:10px}
+  .guide-support strong{font-size:9px}
+  .guide-support p{font-size:10px}
+  .guide-support-btn{min-height:40px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .card>.top,.card>.stage,.card>.body>*,.category-chip,.weather-trigger,.camera-hint,.stage-tools,
+  .weather-menu:not([hidden]),.weather-menu:not([hidden]) .weather-option,
+  #guideSheet.on .guide-sheet-in,#guideSheet.on .guide-intro,#guideSheet.on .guide-section,
+  #guideSheet.on .guide-support,#guideSheet .guide-section[open] .guide-copy{animation:none!important;filter:none!important;transform:none!important}
+}
+</style>
+
 </head><body>
 <div class="card">
   <div class="top"><div class="brand" id="verLabel" aria-hidden="true"></div><div class="dot"></div></div>
@@ -242,6 +452,89 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
       <span class="proc-sub" id="procSub">ZIP · SIZE SAMA</span>
       <span class="proc-track"><i class="proc-fill" id="procFill"></i></span>
     </button>
+    <button type="button" class="btn guide-open-btn" id="btnGuide">PANDUAN PENGGUNA</button>
+  </div>
+</div>
+
+<div class="sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="sheet-in guide-sheet-in">
+    <div class="sheet-hd"><b id="guideTitle">PANDUAN PENGGUNA</b><span id="closeGuide" role="button" tabindex="0">TUTUP</span></div>
+    <div class="sheet-bd guide-content">
+      <details class="guide-section" open>
+        <summary><span class="guide-num">01</span><span>MULAI MENGGUNAKAN</span></summary>
+        <div class="guide-copy">
+          <p><b>Pilih kategori/model:</b> tekan tombol <b>KATEGORI</b> di pojok kiri atas preview, lalu pilih model yang tersedia.</p>
+          <p><b>Ganti skin:</b> tekan <b>GANTI SKIN</b> untuk memilih tampilan skin yang tersedia pada model tersebut.</p>
+          <p><b>Unduh texture:</b> tekan <b>UNDUH TEXTURE</b> untuk menyimpan texture skin yang sedang dipilih.</p>
+          <p><b>Proses file:</b> setelah model dan texture siap, tekan <b>PROSES</b>, lalu pilih versi game yang sesuai.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">02</span><span>KONTROL PREVIEW 3D</span></summary>
+        <div class="guide-copy">
+          <p><b>Putar sudut pandang:</b> geser satu jari di atas preview. Yang bergerak adalah kamera, bukan model.</p>
+          <p><b>Perbesar/perkecil:</b> cubit dengan dua jari pada preview. Pada perangkat dengan mouse, gunakan roda scroll.</p>
+          <p><b>ORBIT:</b> aktifkan untuk membuat kamera berputar otomatis. Tekan lagi untuk menghentikannya.</p>
+          <p><b>RESET KAMERA:</b> mengembalikan sudut dan jarak kamera ke posisi awal.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">03</span><span>GANTI TEXTURE</span></summary>
+        <div class="guide-copy">
+          <p><b>Pilih foto:</b> gunakan <b>PILIH FOTO</b> untuk mengganti foto aktif. Gunakan <b>TAMBAH FOTO</b> untuk menambahkan lapisan foto lain.</p>
+          <p><b>Pilih lapisan:</b> ketuk foto pada kanvas untuk memilih lapisan yang ingin diatur.</p>
+          <p><b>Geser:</b> aktifkan ikon geser, lalu tarik foto. Nonaktifkan ikon tersebut setelah selesai.</p>
+          <p><b>Zoom dan regang:</b> gunakan ikon plus/minus untuk zoom, serta kontrol lebar dan tinggi untuk mengatur bentuk foto secara terpisah.</p>
+          <p><b>Gandakan/hapus:</b> gunakan tombol <b>GANDAKAN</b> untuk menyalin lapisan aktif, atau ikon tempat sampah untuk menghapusnya.</p>
+          <p><b>Terapkan:</b> tekan <b>TERAPKAN TEXTURE</b> agar hasil pengeditan digunakan pada model dan preview 3D.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">04</span><span>MENGATASI MASALAH SCROLL</span></summary>
+        <div class="guide-copy">
+          <p>Untuk menggulir halaman GANTI TEXTURE, usap area kosong di luar bingkai foto atau toolbar.</p>
+          <p>Jika foto ikut bergerak saat ingin scroll, periksa ikon <b>MODE GESER</b>. Matikan mode tersebut terlebih dahulu, lalu lakukan scroll di area kosong.</p>
+          <p>Untuk menggeser foto dengan sengaja, aktifkan MODE GESER, tarik foto, kemudian matikan kembali setelah selesai.</p>
+          <p>Preview 3D memiliki area sentuh sendiri. Geser pada preview 3D hanya mengubah kamera, bukan posisi foto atau model.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">05</span><span>PEMBERITAHUAN MESH BELUM AMAN</span></summary>
+        <div class="guide-copy">
+          <p>Penggantian mesh bersifat eksperimental. Mesh yang bentuk, susunan vertex, UV, atau referensi materialnya tidak cocok dapat membuat model berubah bentuk, tampak terpuntir, atau tidak tampil dengan benar.</p>
+          <p>Gunakan pilihan model/mesh yang memang tersedia untuk pasangan asset tersebut. Jika hasil preview tampak rusak, jangan lanjutkan ekspor mesh itu; pilih kembali model asal atau batalkan penggantian.</p>
+          <p>Preview yang terlihat benar belum menjadi jaminan bahwa semua versi game akan memuat mesh dengan benar.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">06</span><span>GLOO WALL HITAM DI DALAM GAME</span></summary>
+        <div class="guide-copy">
+          <p>Gloo Wall yang tampil hitam dapat berkaitan dengan texture/material yang tidak terbaca, format texture yang tidak cocok, atau referensi texture yang tidak sesuai dengan asset/versi game.</p>
+          <p>Pastikan memilih versi game yang benar (ORI atau MAX), gunakan skin yang tersedia untuk model tersebut, lalu terapkan texture sebelum proses.</p>
+          <p>Editor kini memeriksa format, dimensi, jumlah mip, dan lokasi data sebelum memproses texture. Format yang belum didukung tidak akan dipaksa melalui encoder ASTC; proses dihentikan bila header atau payload tidak cocok agar file bermasalah tidak diteruskan.</p>
+          <p>Jika masalah tetap terjadi, kembalikan asset ke file asli/backup yang aman dan laporkan detail versi game serta langkah yang dilakukan melalui tombol bantuan.</p>
+        </div>
+      </details>
+      <details class="guide-section">
+        <summary><span class="guide-num">07</span><span>MASALAH LAINNYA</span></summary>
+        <div class="guide-copy">
+          <p><b>Model tidak tampil:</b> pilih ulang kategori dan skin, lalu tunggu proses pemuatan selesai.</p>
+          <p><b>Texture tidak berubah:</b> pastikan lapisan foto sudah dipilih dan tekan TERAPKAN TEXTURE.</p>
+          <p><b>Hasil model terlihat aneh:</b> kemungkinan mesh atau texture tidak cocok. Kembali ke pilihan asset yang sesuai sebelum mengekspor.</p>
+          <p><b>Proses gagal:</b> periksa pesan yang muncul, pastikan versi game sudah dipilih dengan benar, lalu coba kembali setelah halaman selesai memuat bahan yang diperlukan.</p>
+          <p><b>Unduhan tidak ditemukan:</b> periksa folder Unduhan/Downloads pada perangkat.</p>
+        </div>
+      </details>
+      <div class="guide-support">
+        <a class="guide-support-btn" href="https://wa.me/6285696279455?text=Halo%20Developer%2C%20saya%20ingin%20menyampaikan%20pertanyaan%20atau%20laporan%20tentang%20Gloo%20Wall." target="_blank" rel="noopener noreferrer" aria-label="Hubungi developer melalui WhatsApp">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <path d="M16.02 3.2a12.35 12.35 0 0 0-10.6 18.7L3.8 28.4l6.7-1.75A12.35 12.35 0 1 0 16.02 3.2Z" />
+            <path d="M11.05 9.25c-.32-.7-.66-.72-.97-.73h-.82c-.28 0-.74.1-1.12.53-.39.43-1.48 1.45-1.48 3.54s1.51 4.1 1.72 4.38c.22.28 2.91 4.66 7.18 6.35 3.55 1.4 4.27 1.12 5.04 1.05.77-.07 2.48-1.02 2.83-2 .35-.98.35-1.82.24-2-.1-.18-.38-.28-.8-.5-.42-.21-2.48-1.22-2.87-1.36-.39-.14-.67-.21-.95.21-.28.42-1.09 1.36-1.34 1.64-.24.28-.49.32-.91.11-.42-.21-1.77-.65-3.37-2.07-1.25-1.1-2.1-2.46-2.34-2.88-.25-.42-.03-.65.18-.86.19-.19.42-.49.63-.74.21-.24.28-.42.42-.7.14-.28.07-.53-.03-.74-.1-.21-.91-2.3-1.24-3.14Z" />
+          </svg>
+          <span>HUBUNGIN DEVELOPER</span>
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -251,37 +544,36 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
 </div></div>
 
 <div class="sheet" id="sheetEdit"><div class="sheet-in">
-  <div class="sheet-hd"><b>GANTI TEXTURE</b><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div>
+  <div class="sheet-hd"><b>GANTI TEXTURE</b><div class="edit-head-actions"><button type="button" class="desktop-toggle" id="btnDesktopMode" aria-pressed="false" title="Perluas area pengeditan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>MODE DESKTOP</span></button><span id="closeEdit" role="button" tabindex="0">TUTUP</span></div></div>
   <div class="sheet-bd" id="editSheetBody">
     <div class="edit-live-preview" id="editor3dSlot" aria-label="Preview 3D model"></div>
     <section id="transferPanel" hidden></section>
     <section id="editorWorkspace" class="editor-panel" hidden>
       <div class="editor-canvas-shell" id="editorCanvasWrap">
         <canvas id="editorCanvas" width="512" height="512" aria-label="Foto texture yang sedang diatur"></canvas>
-        <div class="photo-overlay" id="photoOverlay" hidden>
-          <div class="photo-outline" id="photoOutline">
-            <button type="button" class="photo-handle move-handle" id="photoMoveHandle" data-control="move" aria-label="Geser foto" title="Geser foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>
-            </button>
-            <button type="button" class="photo-handle zoom-handle" id="photoZoomHandle" data-control="zoom" aria-label="Perbesar atau perkecil foto" title="Zoom foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-left" data-control="left" aria-label="Regangkan sisi kiri" title="Regangkan kiri">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-right" data-control="right" aria-label="Regangkan sisi kanan" title="Regangkan kanan">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 12l5-5m-5 5 5 5m13-5-5-5m5 5-5 5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-top" data-control="top" aria-label="Regangkan bagian atas" title="Regangkan atas">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
-            </button>
-            <button type="button" class="photo-handle resize-handle resize-bottom" data-control="bottom" aria-label="Regangkan bagian bawah" title="Regangkan bawah">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M12 3l-5 5m5-5 5 5M12 21l-5-5m5 5 5-5"/></svg>
-            </button>
-            <button type="button" class="photo-handle duplicate-handle" id="photoDuplicateHandle" aria-label="Gandakan foto" title="Gandakan foto">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
-            </button>
+      </div>
+      <div class="photo-tool-panel" id="photoToolPanel" aria-label="Kontrol foto terpilih">
+        <div class="photo-tool-groups">
+          <div class="photo-tool-group" aria-label="Geser foto">
+            <button type="button" class="photo-tool" data-photo-adjust="move-up" title="Geser ke atas" aria-label="Geser ke atas"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-left" title="Geser ke kiri" aria-label="Geser ke kiri"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-down" title="Geser ke bawah" aria-label="Geser ke bawah"><svg viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="move-right" title="Geser ke kanan" aria-label="Geser ke kanan"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
           </div>
+          <div class="photo-tool-group" aria-label="Zoom foto">
+            <button type="button" class="photo-tool" data-photo-adjust="zoom-out" title="Perkecil foto" aria-label="Perkecil foto"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M7.5 10.8h6.6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="zoom-in" title="Perbesar foto" aria-label="Perbesar foto"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
+          </div>
+          <div class="photo-tool-group" aria-label="Regangkan foto">
+            <button type="button" class="photo-tool" data-photo-adjust="width-down" title="Kurangi lebar" aria-label="Kurangi lebar"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5M9 9l6 6m0-6-6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="width-up" title="Tambah lebar" aria-label="Tambah lebar"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="height-down" title="Kurangi tinggi" aria-label="Kurangi tinggi"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5m-10 8 5 5 5-5M9 9l6 6m0-6-6 6"/></svg></button>
+            <button type="button" class="photo-tool" data-photo-adjust="height-up" title="Tambah tinggi" aria-label="Tambah tinggi"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5m-10 8 5 5 5-5"/></svg></button>
+          </div>
+        </div>
+        <div class="photo-tool-actions">
+          <button type="button" class="photo-tool drag" id="btnDragPhoto" disabled aria-pressed="false" title="Aktifkan geser foto" aria-label="Aktifkan geser foto"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg></button>
+          <button type="button" class="photo-tool delete" id="btnDeleteLayer" disabled title="Hapus foto" aria-label="Hapus foto"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
         </div>
       </div>
       <div class="photo-action-bar">
@@ -10118,8 +10410,13 @@ const state = {
   textureApplied:true, hasTextureEdits:false, textureEdited:false, exportBusy:false
 };
 const bundleCache = new Map();
-let astcCtx = null, astcReady = false, astcPromise = null;
+const astcContexts = new Map(); let astcReady = false, astcPromise = null;
 let renderer, scene, camera, root, mat, curMesh, floorGroup, floorShadow, camBase=3.2;
+let hemiLight=null,sunLight=null,fillLight=null,weatherFloorMaterial=null,weatherFloorGlow=null,weatherFogWall=null;
+let weatherCloudMaterial=null,weatherClouds=[],weatherRainGroup=null,weatherRainGeometry=null,weatherRainMaterial=null,weatherRainPositions=null,weatherRainSpeeds=null;
+let weatherNearFogMaterial=null,weatherNearFog=[];
+let weatherSunGroup=null,weatherSunHaloMaterial=null,weatherSunDiscMaterial=null,weatherWetReflectionMaterial=null,weatherRipples=[],weatherWetness=0;
+let weatherMode='clear',weatherTarget=null,weatherLastFrame=0,weatherRainActive=0;
 // Kontrol preview mengorbitkan kamera; transformasi model tidak diubah saat drag.
 let camAzimuth=0, camElevation=0.16, camTargetY=1.0, modelHeight=2.0;
 let dist=1, dragging=false, activePointer=null, lx=0, ly=0;
@@ -10136,6 +10433,49 @@ function tick(){return new Promise(r=>setTimeout(r,20))}
 function b64ToBytes(str){const bin=atob(str.replace(/\s/g,''));const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
 function flipRows(rgba,w,h){if(!rgba||rgba.length!==w*h*4)throw new Error('Texture tidak dapat dibaca');const out=new Uint8Array(rgba.length),row=w*4;for(let y=0;y<h;y++)out.set(rgba.subarray((h-1-y)*row,(h-y)*row),y*row);return out}
 function makeCanvas(rgba,w=512,h=512){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');const id=c.createImageData(w,h);id.data.set(rgba);c.putImageData(id,0,0);return cv}
+
+const TEXTURE_FORMATS=Object.freeze({
+  47:{kind:'etc2',label:'ETC2 RGBA8'},
+  48:{kind:'astc',label:'ASTC 4x4',block:4},
+  49:{kind:'astc',label:'ASTC 5x5',block:5},
+  50:{kind:'astc',label:'ASTC 6x6',block:6},
+  51:{kind:'astc',label:'ASTC 8x8',block:8},
+  52:{kind:'astc',label:'ASTC 10x10',block:10},
+  53:{kind:'astc',label:'ASTC 12x12',block:12}
+});
+function textureFormatInfo(skin){return TEXTURE_FORMATS[Number(skin&&skin.tfmt)]||{kind:'unknown',label:'Format '+String(skin&&skin.tfmt)};}
+function requireAstcFormat(skin){const info=textureFormatInfo(skin);if(info.kind!=='astc')throw new Error('Format '+info.label+' belum didukung oleh editor texture; ekspor dihentikan agar texture tidak menjadi hitam.');return info;}
+function astcMipBytes(w,h,block=8){return Math.ceil(w/block)*Math.ceil(h/block)*16;}
+function astcMipChainBytes(width,height,block=8){let w=width,h=height,total=0,count=0;for(let i=0;i<16;i++){total+=astcMipBytes(w,h,block);count++;if(w===1&&h===1)break;w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));}return{byteLength:total,mipCount:count};}
+function validateTextureHeader(stream,skin,label='texture'){
+  const f=skin&&skin.fields;if(!f)throw new Error('Metadata header '+label+' tidak lengkap');
+  const fields=['w','h','cs','fmt','mip'];
+  for(const key of fields){const off=Number(f[key]);if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Header '+label+' ('+key+') berada di luar bundle');}
+  const view=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  const width=view.getUint32(f.w,true),height=view.getUint32(f.h,true),dataSize=view.getUint32(f.cs,true),format=view.getUint32(f.fmt,true),mipCount=view.getUint32(f.mip,true);
+  if(width!==Number(skin.tw)||height!==Number(skin.th))throw new Error('Dimensi header '+label+' tidak cocok dengan metadata');
+  if(format!==Number(skin.tfmt))throw new Error('Format header '+label+' berbeda dari metadata');
+  if(mipCount!==Number(skin.tmips))throw new Error('Jumlah mip '+label+' tidak cocok dengan metadata');
+  if(!dataSize||dataSize>Number(skin.resSize))throw new Error('Ukuran data '+label+' melebihi ruang texture');
+  const info=requireAstcFormat(skin),firstMip=astcMipBytes(width,height,info.block),chain=astcMipChainBytes(width,height,info.block);
+  if(firstMip>Number(skin.resSize)||firstMip>dataSize)throw new Error('Mip utama '+label+' tidak lengkap');
+  if(chain.mipCount!==mipCount||chain.byteLength>Number(skin.resSize)||chain.byteLength!==dataSize)throw new Error('Rantai mip '+label+' tidak lengkap atau ukuran header tidak cocok dengan format '+info.label);
+  return{width,height,dataSize,format,mipCount,firstMip,chainBytes:chain.byteLength,info};
+}
+function getTexturePayload(bundle,skin,label='texture'){
+  const header=validateTextureHeader(bundle.stream,skin,label);
+  const resS=bundle.info.nodes.find(n=>n[3].endsWith('.resS'));
+  if(!resS)throw new Error('Resource texture '+label+' tidak ditemukan');
+  const offset=Number(resS[0])+Number(skin.resOff),capacity=Number(skin.resSize);
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(capacity)||capacity<=0||offset+capacity>bundle.stream.length)
+    throw new Error('Offset data '+label+' berada di luar resource bundle');
+  const data=bundle.stream.subarray(offset,offset+header.firstMip);
+  if(data.length!==header.firstMip)throw new Error('Data mip utama '+label+' terpotong');
+  return{offset,capacity,data,header,resS};
+}
+const MODEL_THUMB_FALLBACK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#29213a"/><stop offset="1" stop-color="#0c0a12"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><path d="M82 204 150 82l68 122Z" fill="none" stroke="#9d8abf" stroke-width="5" opacity=".6"/><circle cx="150" cy="160" r="27" fill="none" stroke="#bba9dc" stroke-width="4" opacity=".65"/><text x="150" y="250" fill="#cfc3e2" font-size="18" font-family="Arial" text-anchor="middle">PREVIEW TIDAK TERSEDIA</text></svg>');
+function setThumbFallback(imgEl){imgEl.src=MODEL_THUMB_FALLBACK;imgEl.classList.add('thumb-fallback');imgEl.alt='Preview model tidak tersedia';}
+
 function cloneCanvas(source){const cv=document.createElement('canvas');cv.width=source.width;cv.height=source.height;cv.getContext('2d').drawImage(source,0,0);return cv}
 
 async function getBundle(key){
@@ -10161,16 +10501,23 @@ async function initASTC(){
     const wasm=b64ToBytes(document.getElementById('astcWasm').textContent).buffer;
     window.__ASTC_MODULE_PROMISE__=window.AstcEncoderModule({wasmBinary:wasm});
     await window.__ASTC_MODULE_PROMISE__;
-    const A=window.ASTC_API;
-    const cfg=new A.ASTCConfig(A.ASTCProfile.LDR_SRGB,8,8,1,A.ASTCQualityPreset.MEDIUM);
-    astcCtx=new A.ASTCContext(cfg,1);astcReady=true;return true;
+    astcReady=true;return true;
   })();
   return astcPromise;
 }
+async function getASTCContext(block=8){
+  await initASTC();
+  if(!astcContexts.has(block)){
+    const A=window.ASTC_API;
+    const cfg=new A.ASTCConfig(A.ASTCProfile.LDR_SRGB,block,block,1,A.ASTCQualityPreset.MEDIUM);
+    astcContexts.set(block,new A.ASTCContext(cfg,1));
+  }
+  return astcContexts.get(block);
+}
 let astcLock=Promise.resolve();
 function astcSerial(fn){const run=astcLock.then(fn,fn);astcLock=run.catch(()=>{});return run}
-async function astcEncode(rgba,w,h){return astcSerial(async()=>{const A=window.ASTC_API;const img=new A.ASTCImage(A.ASTCType.U8,w,h,1,rgba);const sw=new A.ASTCSwizzle();return new Uint8Array(await astcCtx.compress(img,sw))})}
-async function astcDecode(data,w,h){return astcSerial(async()=>{const A=window.ASTC_API;const img=new A.ASTCImage(A.ASTCType.U8,w,h);const sw=new A.ASTCSwizzle();await astcCtx.decompress(data,img,sw);return new Uint8Array(img.data)})}
+async function astcEncode(rgba,w,h,block=8){return astcSerial(async()=>{const A=window.ASTC_API,ctx=await getASTCContext(block);const img=new A.ASTCImage(A.ASTCType.U8,w,h,1,rgba);const sw=new A.ASTCSwizzle();return new Uint8Array(await ctx.compress(img,sw))})}
+async function astcDecode(data,w,h,block=8){return astcSerial(async()=>{const A=window.ASTC_API,ctx=await getASTCContext(block);const img=new A.ASTCImage(A.ASTCType.U8,w,h);const sw=new A.ASTCSwizzle();await ctx.decompress(data,img,sw);return new Uint8Array(img.data)})}
 
 function initViewer(){
   const cv=$('#viewer');
@@ -10180,9 +10527,26 @@ function initViewer(){
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(34,1,.01,600);
   // Kabut jarak jauh menyamarkan batas bidang lantai dan menyatu dengan latar preview.
   scene.fog=new THREE.FogExp2(0x09070f,.014);
-  scene.add(new THREE.HemisphereLight(0xcdb8f5,0x14101c,.43));
-  const d1=new THREE.DirectionalLight(0xffffff,.56);d1.position.set(2.8,4.4,3.6);scene.add(d1);
-  const d2=new THREE.DirectionalLight(0x8f7bd6,.18);d2.position.set(-3,1.4,-2.6);scene.add(d2);
+  // Pencahayaan studio dasar dan bayangan lembut dari matahari.
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  hemiLight=new THREE.HemisphereLight(0xd7dff0,0x24212b,.48);scene.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xffe4bd,.62);
+  sunLight.position.set(-8.5,13.5,10.5);sunLight.target.position.set(0,.65,0);
+  sunLight.castShadow=true;
+  sunLight.shadow.mapSize.width=1024;
+  sunLight.shadow.mapSize.height=1024;
+  sunLight.shadow.camera.near=.5;
+  sunLight.shadow.camera.far=26;
+  sunLight.shadow.camera.left=-6;
+  sunLight.shadow.camera.right=6;
+  sunLight.shadow.camera.top=6;
+  sunLight.shadow.camera.bottom=-6;
+  sunLight.shadow.camera.updateProjectionMatrix();
+  sunLight.shadow.bias=-.00045;
+  sunLight.shadow.radius=4;
+  scene.add(sunLight);scene.add(sunLight.target);
+  fillLight=new THREE.DirectionalLight(0x9a91bd,.18);fillLight.position.set(3,2.8,-3.5);scene.add(fillLight);
 
   // Lantai studio luas dan seamless: tanpa grid/kotak, dengan material satin halus.
   floorGroup=new THREE.Group();scene.add(floorGroup);
@@ -10205,6 +10569,7 @@ function initViewer(){
   const floorMat=new THREE.MeshStandardMaterial({
     map:floorTex,color:0xe4deed,roughness:.52,metalness:.07
   });
+  weatherFloorMaterial=floorMat;
   const floorPlane=new THREE.Mesh(new THREE.PlaneGeometry(420,420),floorMat);
   floorPlane.rotation.x=-Math.PI/2;
   floorPlane.position.y=-.025;
@@ -10230,6 +10595,7 @@ function initViewer(){
     new THREE.MeshBasicMaterial({map:fogTex,transparent:true,opacity:.62,side:THREE.BackSide,depthWrite:false})
   );
   fogWall.position.y=6.45;
+  weatherFogWall=fogWall;
   scene.add(fogWall);
 
   // Pantulan cahaya studio yang sangat lembut di permukaan lantai.
@@ -10244,10 +10610,9 @@ function initViewer(){
   glowCtx.fillStyle=glowGrad;
   glowCtx.fillRect(0,0,512,512);
   const glowTex=new THREE.CanvasTexture(glowCanvas);
-  const floorGlow=new THREE.Mesh(
-    new THREE.PlaneGeometry(34,34),
-    new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide})
-  );
+  const floorGlowMat=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.36,depthWrite:false,side:THREE.DoubleSide});
+  const floorGlow=new THREE.Mesh(new THREE.PlaneGeometry(34,34),floorGlowMat);
+  weatherFloorGlow=floorGlowMat;
   floorGlow.rotation.x=-Math.PI/2;
   floorGlow.position.y=-.012;
   floorGroup.add(floorGlow);
@@ -10266,7 +10631,7 @@ function initViewer(){
   const shadowTex=new THREE.CanvasTexture(shadowCanvas);
   floorShadow=new THREE.Mesh(
     new THREE.PlaneGeometry(5.6,5.6),
-    new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,side:THREE.DoubleSide})
+    new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide})
   );
   floorShadow.rotation.x=-Math.PI/2;
   floorShadow.position.y=.004;
@@ -10275,7 +10640,8 @@ function initViewer(){
   root=new THREE.Group();scene.add(root);
   canvasTex=new THREE.CanvasTexture(texCanvas);canvasTex.flipY=true;canvasTex.anisotropy=4;
   mat=new THREE.MeshStandardMaterial({map:canvasTex,metalness:.04,roughness:.82,color:0xffffff});
-  resize();window.addEventListener('resize',resize);bindOrbit(cv);updateCamera();requestAnimationFrame(loop);
+  initWeatherEnvironment();
+  resize();window.addEventListener('resize',resize);bindOrbit(cv);updateCamera();weatherLastFrame=performance.now();requestAnimationFrame(loop);
 }
 function resize(){if(!renderer)return;const r=$('#viewer').parentElement.getBoundingClientRect();const w=Math.max(1,r.width),h=Math.max(1,r.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 function clampZoom(v){return Math.max(.58,Math.min(2.65,v))}
@@ -10321,7 +10687,275 @@ function bindOrbit(cv){
   cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
   cv.addEventListener('wheel',e=>{e.preventDefault();dist=clampZoom(dist+e.deltaY*.0012);updateCamera()},{passive:false});
 }
-function loop(){requestAnimationFrame(loop);if(!renderer)return;if(state.autoRot&&!dragging){camAzimuth-=.004;updateCamera()}renderer.render(scene,camera)}
+function loop(){
+  requestAnimationFrame(loop);
+  if(!renderer)return;
+  const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-weatherLastFrame)/1000));
+  weatherLastFrame=now;
+  updateWeatherFrame(dt,now/1000);
+  if(state.autoRot&&!dragging){camAzimuth-=.004;updateCamera()}
+  renderer.render(scene,camera);
+}
+
+const WEATHER_PRESETS={
+  clear:{label:'CERAH',bg:0x60788e,fog:0x6d8294,density:.012,hemi:.55,hemiSky:0xe0e9f5,hemiGround:0x36323a,sun:.68,fill:.20,cloud:.34,cloudColor:0xf4f4f2,sunDisc:.78,wet:0,floor:0xe4deed,fogWall:.48,nearFog:0,rain:0}
+};
+function cloudTexture(){
+  const c=document.createElement('canvas');c.width=768;c.height=360;
+  const g=c.getContext('2d');
+  function puff(x,y,rx,ry,a,col,blur=0){
+    g.save();g.translate(x,y);g.scale(1,ry/rx);
+    if(blur)g.filter=`blur(${blur}px)`;
+    const grad=g.createRadialGradient(0,0,rx*.06,0,0,rx);
+    grad.addColorStop(0,`rgba(${col},${a})`);
+    grad.addColorStop(.42,`rgba(${col},${a*.76})`);
+    grad.addColorStop(.76,`rgba(${col},${a*.28})`);
+    grad.addColorStop(1,`rgba(${col},0)`);
+    g.fillStyle=grad;g.beginPath();g.arc(0,0,rx,0,Math.PI*2);g.fill();g.restore();
+  }
+  // Dasar awan mendatar dan beberapa gumpalan bertumpuk agar siluetnya tidak seragam.
+  puff(384,220,355,104,.34,'127,139,158',8);
+  const lower=[[70,220,104,78,.46],[155,183,112,105,.54],[260,166,126,120,.58],[380,160,135,126,.60],[505,184,124,106,.55],[620,214,106,82,.48],[720,232,82,62,.34]];
+  lower.forEach(v=>puff(...v,'149,160,178',5));
+  const upper=[[112,164,76,62,.38],[208,126,88,76,.43],[315,115,91,82,.48],[425,112,100,86,.48],[540,145,92,74,.42],[648,182,74,60,.34]];
+  upper.forEach(v=>puff(...v,'238,242,249',3));
+  // Aksen terang yang sangat tipis di sisi atas awan.
+  [[196,142,54,42,.18],[374,119,66,48,.2],[548,154,52,38,.16]].forEach(v=>puff(...v,'255,255,255',2));
+  return new THREE.CanvasTexture(c);
+}
+function fogMistTexture(){
+  const c=document.createElement('canvas');c.width=1024;c.height=512;
+  const g=c.getContext('2d');
+  // Layer dasar: gumpalan tidak beraturan dengan blur besar dan opacity rendah.
+  g.save();g.filter='blur(22px)';
+  for(let i=0;i<38;i++){
+    const x=20+Math.random()*984;
+    const y=85+Math.random()*345;
+    const rx=42+Math.random()*118;
+    const ry=17+Math.random()*50;
+    const alpha=.13+Math.random()*.17;
+    g.save();g.translate(x,y);g.rotate((Math.random()-.5)*.34);g.scale(1,ry/rx);
+    const grad=g.createRadialGradient(0,0,rx*.08,0,0,rx);
+    grad.addColorStop(0,`rgba(232,238,246,${alpha})`);
+    grad.addColorStop(.38,`rgba(220,229,240,${alpha*.72})`);
+    grad.addColorStop(.76,`rgba(207,219,233,${alpha*.24})`);
+    grad.addColorStop(1,'rgba(196,211,229,0)');
+    g.fillStyle=grad;g.beginPath();g.arc(0,0,rx,0,Math.PI*2);g.fill();g.restore();
+  }
+  g.restore();
+  // Wisps halus yang saling menyambung; kurva dibuat tidak sejajar sempurna.
+  g.save();g.filter='blur(13px)';g.lineCap='round';
+  for(let i=0;i<13;i++){
+    const y=125+i*22+(Math.random()-.5)*24;
+    g.beginPath();
+    g.moveTo(-40,y+Math.random()*28);
+    g.bezierCurveTo(210,y-45+Math.random()*75,360,y+38-Math.random()*72,560,y+Math.random()*28);
+    g.bezierCurveTo(740,y-42+Math.random()*80,880,y+35-Math.random()*70,1060,y-10+Math.random()*30);
+    g.strokeStyle=`rgba(222,231,242,${.045+Math.random()*.055})`;
+    g.lineWidth=24+Math.random()*42;g.stroke();
+  }
+  g.restore();
+  // Kabut terdekat lebih kaya di bagian bawah, tetapi tetap tembus pandang pada model.
+  const base=g.createLinearGradient(0,245,0,512);
+  base.addColorStop(0,'rgba(222,231,242,0)');
+  base.addColorStop(.48,'rgba(218,228,240,.065)');
+  base.addColorStop(1,'rgba(208,220,235,.17)');
+  g.fillStyle=base;g.fillRect(0,245,1024,267);
+  return new THREE.CanvasTexture(c);
+}
+function radialTexture(kind){
+  const c=document.createElement('canvas');c.width=kind==='wet'?512:256;c.height=256;
+  const g=c.getContext('2d');
+  if(kind==='sun'){
+    const a=g.createRadialGradient(128,128,4,128,128,126);
+    a.addColorStop(0,'rgba(255,239,203,.85)');a.addColorStop(.18,'rgba(255,220,158,.44)');
+    a.addColorStop(.48,'rgba(255,204,137,.14)');a.addColorStop(1,'rgba(255,194,130,0)');
+    g.fillStyle=a;g.fillRect(0,0,256,256);
+  }else if(kind==='wet'){
+    const a=g.createRadialGradient(256,128,3,256,128,248);
+    a.addColorStop(0,'rgba(235,241,255,.24)');a.addColorStop(.22,'rgba(214,224,244,.15)');
+    a.addColorStop(.58,'rgba(185,198,224,.07)');a.addColorStop(1,'rgba(160,178,210,0)');
+    g.fillStyle=a;g.fillRect(0,0,512,256);
+  }
+  return new THREE.CanvasTexture(c);
+}
+function initWeatherEnvironment(){
+  const cloudTex=cloudTexture();
+  weatherCloudMaterial=new THREE.SpriteMaterial({map:cloudTex,color:0xffffff,transparent:true,opacity:.3,depthWrite:false,fog:true});
+  // Awan berada di jalur langit pada ketinggian di atas model, bukan menempel di bawah horizon.
+  // Jumlah diperbanyak dan disebar mengelilingi batas lantai agar selalu terlihat saat kamera diputar.
+  const count=58;
+  for(let i=0;i<count;i++){
+    const angle=(i/count)*Math.PI*2+(Math.random()-.5)*.10;
+    const sprite=new THREE.Sprite(weatherCloudMaterial);
+    const width=4.6+(i%6)*.72+(Math.random()*.8);
+    const height=1.55+(i%5)*.34+(Math.random()*.22);
+    const radius=8.6+(i%8)*.58;
+    const baseY=3.15+(i%7)*.19+(Math.random()*.16);
+    sprite.scale.set(width,height,1);
+    sprite.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);
+    scene.add(sprite);
+    weatherClouds.push({sprite,angle,radius,speed:(i%2?1:-1)*(.0022+(i%5)*.00038),baseY,phase:i*.71,width,height});
+  }
+
+  // Kabut dekat model: lapisan tipis berlapis yang bergerak perlahan mengitari area kaki/model.
+  const mistTex=fogMistTexture();
+  weatherNearFogMaterial=new THREE.SpriteMaterial({map:mistTex,color:0xe2e8f0,transparent:true,opacity:0,depthWrite:false,depthTest:true,fog:true});
+  const mistCount=28;
+  for(let i=0;i<mistCount;i++){
+    const angle=(i/mistCount)*Math.PI*2+(Math.random()-.5)*.42;
+    const radius=.78+(i%9)*.27+(Math.random()*.25);
+    const baseY=.28+(i%8)*.16+(Math.random()*.12);
+    const sprite=new THREE.Sprite(weatherNearFogMaterial);
+    const width=3.0+(i%6)*.62+(Math.random()*.55);
+    const height=.9+(i%5)*.31+(Math.random()*.2);
+    sprite.scale.set(width,height,1);
+    sprite.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);
+    sprite.renderOrder=2;scene.add(sprite);
+    weatherNearFog.push({sprite,angle,radius,speed:(i%2?1:-1)*(.006+(i%5)*.002),baseY,phase:i*.83,width,height,drift:.12+(i%4)*.055});
+  }
+
+  weatherSunGroup=new THREE.Group();
+  const sunHaloTex=radialTexture('sun');
+  weatherSunHaloMaterial=new THREE.SpriteMaterial({map:sunHaloTex,color:0xffdca5,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  const halo=new THREE.Sprite(weatherSunHaloMaterial);halo.scale.set(3.05,3.05,1);weatherSunGroup.add(halo);
+  weatherSunDiscMaterial=new THREE.MeshBasicMaterial({color:0xffe2ad,transparent:true,opacity:0,fog:false});
+  const disc=new THREE.Mesh(new THREE.SphereGeometry(.22,24,18),weatherSunDiscMaterial);weatherSunGroup.add(disc);
+  // Matahari ditempatkan lebih jauh di sisi horizon, tidak menempel dekat model.
+  weatherSunGroup.position.set(-5.25,4.15,-4.65);
+  scene.add(weatherSunGroup);
+
+  // Lapisan pantulan cahaya lembut yang muncul bertahap pada permukaan basah.
+  const wetTex=radialTexture('wet');
+  weatherWetReflectionMaterial=new THREE.MeshBasicMaterial({map:wetTex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  for(let i=0;i<3;i++){
+    const sheen=new THREE.Mesh(new THREE.PlaneGeometry(5.5-i*.75,.9+i*.25),weatherWetReflectionMaterial);
+    sheen.rotation.set(-Math.PI/2,0,.28+i*.42);
+    sheen.position.set((i-1)*1.2,-.013,1.25-i*1.4);
+    sheen.renderOrder=2;floorGroup.add(sheen);
+  }
+
+  weatherRainGroup=new THREE.Group();
+  const rainCount=235;
+  weatherRainPositions=new Float32Array(rainCount*2*3);
+  weatherRainSpeeds=new Float32Array(rainCount);
+  for(let i=0;i<rainCount;i++){
+    const x=(Math.random()-.5)*9.5,z=(Math.random()-.5)*10,y=.3+Math.random()*6.4,len=.13+Math.random()*.16;
+    const k=i*6;
+    weatherRainPositions[k]=x;weatherRainPositions[k+1]=y;weatherRainPositions[k+2]=z;
+    weatherRainPositions[k+3]=x+.025;weatherRainPositions[k+4]=y-len;weatherRainPositions[k+5]=z;
+    weatherRainSpeeds[i]=3.4+Math.random()*2.1;
+  }
+  weatherRainGeometry=new THREE.BufferGeometry();
+  weatherRainGeometry.setAttribute('position',new THREE.BufferAttribute(weatherRainPositions,3));
+  weatherRainMaterial=new THREE.LineBasicMaterial({color:0xb9cbe0,transparent:true,opacity:0,depthWrite:false});
+  weatherRainGroup.add(new THREE.LineSegments(weatherRainGeometry,weatherRainMaterial));
+  weatherRainGroup.renderOrder=3;scene.add(weatherRainGroup);
+
+  // Riak kecil di permukaan muncul hanya saat hujan.
+  for(let i=0;i<8;i++){
+    const material=new THREE.MeshBasicMaterial({color:0xcbd9ed,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.035,.052,24),material);
+    ring.rotation.x=-Math.PI/2;ring.position.set((Math.random()-.5)*4.8,-.009,(Math.random()-.5)*4.8);
+    floorGroup.add(ring);weatherRipples.push({mesh:ring,phase:i*.77,material});
+  }
+
+  const first=WEATHER_PRESETS.clear;
+  weatherTarget={
+    ...first,bg:new THREE.Color(first.bg),fogColor:new THREE.Color(first.fog),
+    floorColor:new THREE.Color(first.floor),cloudColor:new THREE.Color(first.cloudColor),
+    hemiSky:new THREE.Color(first.hemiSky),hemiGround:new THREE.Color(first.hemiGround)
+  };
+  scene.background=new THREE.Color(first.bg);
+  setWeatherMode('clear');
+
+}
+function setWeatherMode(){
+  const preset=WEATHER_PRESETS.clear;weatherMode='clear';
+  weatherTarget={
+    ...preset,bg:new THREE.Color(preset.bg),fogColor:new THREE.Color(preset.fog),
+    floorColor:new THREE.Color(preset.floor),cloudColor:new THREE.Color(preset.cloudColor),
+    hemiSky:new THREE.Color(preset.hemiSky),hemiGround:new THREE.Color(preset.hemiGround)
+  };
+}
+function updateWeatherFrame(dt,elapsed){
+  if(!weatherTarget||!scene||!sunLight)return;
+  // Transisi langit/cahaya lebih lembut; hujan dan basah-kering memiliki fade tersendiri.
+  const k=1-Math.exp(-dt*.24),rainK=1-Math.exp(-dt*.30),wetK=1-Math.exp(-dt*.12);
+  const sunK=1-Math.exp(-dt*(weatherTarget.sunDisc>0?1.05:4.8));
+  const mix=(v,t)=>v+(t-v)*k;
+  if(scene.background&&scene.background.isColor)scene.background.lerp(weatherTarget.bg,k);
+  if(scene.fog&&scene.fog.color)scene.fog.color.lerp(weatherTarget.fogColor,k);
+  if(scene.fog&&scene.fog.isFogExp2)scene.fog.density=mix(scene.fog.density,weatherTarget.density);
+  hemiLight.intensity=mix(hemiLight.intensity,weatherTarget.hemi);
+  hemiLight.color.lerp(weatherTarget.hemiSky,k);hemiLight.groundColor.lerp(weatherTarget.hemiGround,k);
+  sunLight.intensity+=(weatherTarget.sun-sunLight.intensity)*sunK;
+  fillLight.intensity=mix(fillLight.intensity,weatherTarget.fill);
+  weatherFloorMaterial.color.lerp(weatherTarget.floorColor,k);
+  weatherRainActive+=(weatherTarget.rain-weatherRainActive)*rainK;
+  weatherWetness+=(weatherTarget.wet-weatherWetness)*wetK;
+  weatherFloorMaterial.roughness=.52-(.34*weatherWetness);
+  weatherFloorMaterial.metalness=.07+(.22*weatherWetness);
+  weatherFloorGlow.opacity=mix(weatherFloorGlow.opacity,.32+weatherRainActive*.08);
+  weatherFogWall.material.opacity=mix(weatherFogWall.material.opacity,weatherTarget.fogWall);
+  if(weatherNearFogMaterial){
+    weatherNearFogMaterial.opacity=mix(weatherNearFogMaterial.opacity,weatherTarget.nearFog||0);
+    weatherNearFogMaterial.color.lerp(weatherTarget.fogColor,k);
+  }
+  if(weatherCloudMaterial){
+    weatherCloudMaterial.color.lerp(weatherTarget.cloudColor,k);
+    weatherCloudMaterial.opacity=mix(weatherCloudMaterial.opacity,weatherTarget.cloud);
+  }
+  const sunOpacity=weatherSunDiscMaterial.opacity+(weatherTarget.sunDisc-weatherSunDiscMaterial.opacity)*sunK;
+  weatherSunDiscMaterial.opacity=sunOpacity;
+  weatherSunHaloMaterial.opacity=Math.min(.48,sunOpacity*.52);
+  if(weatherSunGroup)weatherSunGroup.visible=(weatherTarget.sunDisc>.001||sunOpacity>.003);
+  // Opacity mengikuti intensitas hujan yang sedang berjalan, bukan target mode,
+  // sehingga hujan tetap bergerak dan mereda perlahan ketika mode diganti.
+  weatherRainMaterial.opacity=weatherRainActive*.25;
+  weatherWetReflectionMaterial.opacity=mix(weatherWetReflectionMaterial.opacity,weatherWetness*.48);
+  if(floorShadow&&floorShadow.material)floorShadow.material.opacity=mix(floorShadow.material.opacity,.62-weatherRainActive*.13);
+
+  // Awan bergerak horizontal sangat lambat di ketinggian langit, tetap hidup pada semua mode berawan.
+  weatherClouds.forEach(cloud=>{
+    cloud.angle+=cloud.speed*dt;
+    cloud.sprite.position.x=Math.sin(cloud.angle)*cloud.radius;
+    cloud.sprite.position.z=Math.cos(cloud.angle)*cloud.radius;
+    cloud.sprite.position.y=cloud.baseY+Math.sin(elapsed*.055+cloud.phase)*.075;
+  });
+  // Kabut dekat objek bergeser perlahan seperti lapisan udara di sekitar permukaan lantai.
+  weatherNearFog.forEach(mist=>{
+    mist.angle+=mist.speed*dt;
+    mist.sprite.position.x=Math.sin(mist.angle)*mist.radius;
+    mist.sprite.position.z=Math.cos(mist.angle)*mist.radius;
+    mist.sprite.position.y=mist.baseY+Math.sin(elapsed*.075+mist.phase)*.08;
+    mist.sprite.position.x+=Math.sin(elapsed*.045+mist.phase)*mist.drift*dt;
+    mist.sprite.position.z+=Math.cos(elapsed*.04+mist.phase)*mist.drift*dt;
+  });
+
+  // Hujan tetap turun selama intensitas aktual masih ada, termasuk ketika sedang fade-out.
+  if(weatherRainActive>.003){
+    for(let i=0;i<weatherRainSpeeds.length;i++){
+      const k=i*6,y=weatherRainPositions[k+1]-weatherRainSpeeds[i]*dt;
+      if(y<.12){
+        const x=(Math.random()-.5)*9.5,z=(Math.random()-.5)*10,ny=5.2+Math.random()*2;
+        weatherRainPositions[k]=x;weatherRainPositions[k+1]=ny;weatherRainPositions[k+2]=z;
+        weatherRainPositions[k+3]=x+.025;weatherRainPositions[k+4]=ny-.17;weatherRainPositions[k+5]=z;
+      }else{
+        weatherRainPositions[k+1]=y;weatherRainPositions[k+4]=y-.17;
+      }
+    }
+    weatherRainGeometry.attributes.position.needsUpdate=true;
+  }
+  weatherRipples.forEach(ripple=>{
+    const phase=(elapsed*.48+ripple.phase)%(Math.PI*2);
+    const progress=(Math.sin(phase)+1)*.5;
+    const scale=.65+progress*2.5;
+    ripple.mesh.scale.set(scale,scale,scale);
+    ripple.material.opacity=weatherRainActive*.095*(1-progress);
+  });
+}
+
 function setGeometry(meshMeta){
   if(curMesh){root.remove(curMesh);curMesh.geometry.dispose()}
   const g=new THREE.BufferGeometry(),pos=new Float32Array(meshMeta.verts.length*3),nor=new Float32Array(meshMeta.norms.length*3),uv=new Float32Array(meshMeta.uvs.length*2);
@@ -10348,10 +10982,10 @@ async function selectSkin(key,skinIdx){
   $('#sheetModel').classList.remove('on');toast('MEMUAT MODEL');
   try{
     await initASTC();
-    const B=await getBundle(key),meta=DATA.bundles[key],skin=meta.skins[skinIdx];
+    const B=await getBundle(key),meta=DATA.bundles[key],skin=meta.skins[skinIdx],payload=getTexturePayload(B,skin,'model '+skin.name);
     const texKey=key+'|'+skin.tex;
     let rgba=state.texCache[texKey];
-    if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture tidak ditemukan');const off=resS[0]+skin.resOff;const mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
+    if(!rgba){rgba=flipRows(await astcDecode(payload.data,skin.tw,skin.th,payload.header.info.block),skin.tw,skin.th);state.texCache[texKey]=rgba}
     state.sel={id:meta.id,key,skin,skinIdx,name:skin.name};state.swapSource=null;state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=false;state.textureEdited=false;state.custom=false;
     $('#empty').style.display='none';setGeometry(meta.meshes[skin.mesh]);applyCanvasToModel(state.appliedCanvas);renderModelThumb();updateUI();
     if($('#sheetEdit').classList.contains('on'))showEditorState();
@@ -10402,7 +11036,8 @@ function canSwapSkin(sourceKey,sourceSkin){
   const targetOriSkin=targetOri.skins.find(x=>x.name===state.sel.skin.name);
   const targetMaxSkin=targetMax.skins.find(x=>x.name===state.sel.skin.name);
   if(!targetOriSkin||!targetMaxSkin)return false;
-  if(sourceSkin.tfmt!==51||targetOriSkin.tfmt!==51||targetMaxSkin.tfmt!==51)return false;
+  const sf=textureFormatInfo(sourceSkin),of=textureFormatInfo(targetOriSkin),mf=textureFormatInfo(targetMaxSkin);
+  if(sf.kind!=='astc'||of.kind!=='astc'||mf.kind!=='astc'||sourceSkin.tfmt!==targetOriSkin.tfmt||targetOriSkin.tfmt!==targetMaxSkin.tfmt)return false;
   if(sourceSkin.tw!==targetOriSkin.tw||sourceSkin.th!==targetOriSkin.th||
      targetOriSkin.tw!==targetMaxSkin.tw||targetOriSkin.th!==targetMaxSkin.th)return false;
 
@@ -10438,7 +11073,7 @@ async function selectSwapSkin(key,skinIdx){
   if(!state.sel){toast('PILIH MODEL TUJUAN DULU');return}
   const sourceMeta=DATA.bundles[key],skin=sourceMeta&&sourceMeta.skins[skinIdx];
   if(!canSwapSkin(key,skin)){
-    toast('MODEL TIDAK KOMPATIBEL: MESH BERSAMA / UV / SUBMESH / FORMAT');
+    toast('MODEL TIDAK KOMPATIBEL: MESH / UV / SUBMESH / FORMAT TEXTURE');
     return;
   }
   $('#sheetModel').classList.remove('on');toast('MEMUAT SKIN DAN MODEL PENGGANTI');
@@ -10446,10 +11081,9 @@ async function selectSwapSkin(key,skinIdx){
     await initASTC();
     const targetOri=DATA.bundles[state.sel.id+'_ORI'];
     const meshName=skin.mesh;
-    const B=await getBundle(key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));
-    if(!resS)throw new Error('Data texture skin pengganti tidak ditemukan');
+    const B=await getBundle(key),payload=getTexturePayload(B,skin,'skin pengganti '+skin.name);
     const texKey=key+'|'+skin.tex;let rgba=state.texCache[texKey];
-    if(!rgba){const off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th);state.texCache[texKey]=rgba}
+    if(!rgba){rgba=flipRows(await astcDecode(payload.data,skin.tw,skin.th,payload.header.info.block),skin.tw,skin.th);state.texCache[texKey]=rgba}
     state.swapSource={id:sourceMeta.id,key,skin,skinIdx,meshName};
     state.origRGBA=rgba;state.baseCanvas=makeCanvas(rgba,skin.tw,skin.th);state.appliedCanvas=cloneCanvas(state.baseCanvas);
     state.editorReady=false;state.editorLayers=[];state.activeLayer=-1;state.textureApplied=true;state.hasTextureEdits=true;state.textureEdited=false;state.custom=false;
@@ -10468,34 +11102,45 @@ function buildModelGrid(){
   Object.keys(DATA.bundles).forEach(key=>{
     const b=DATA.bundles[key];if(b.ver!=='ORI')return;
     b.skins.forEach((skin,i)=>{
-      if(skin.tfmt!==51)return;
+      if(textureFormatInfo(skin).kind!=='astc')return;
       if(pickerMode==='swap'&&!canSwapSkin(key,skin))return;
       items.push({key,b,s:skin,i});
     });
   });
-  if(!items.length&&pickerMode==='swap'){
+  if(!items.length){
     const empty=document.createElement('p');empty.className='empty';
-    empty.textContent='TIDAK ADA PENGGANTI YANG AMAN. MESH YANG DIPAKAI BERSAMA, UV, SUBMESH, ATAU FORMAT TEXTURE TIDAK COCOK.';
+    empty.textContent=pickerMode==='swap'?'TIDAK ADA MODEL PENGGANTI YANG KOMPATIBEL. FORMAT TEXTURE DAN SUSUNAN MESH HARUS SAMA.':'MODEL YANG KOMPATIBEL BELUM TERSEDIA.';
     wrap.appendChild(empty);return;
   }
-  const groups={};items.forEach(it=>(groups[it.b.id]=groups[it.b.id]||[]).push(it));
-  Object.keys(groups).forEach(id=>{
-    const hd=document.createElement('div');hd.className='grouphd';hd.textContent='PACK '+id+' · '+groups[id].length+' MODEL';wrap.appendChild(hd);
-    const grid=document.createElement('div');grid.className='grid';
-    groups[id].forEach(it=>{
-      const card=document.createElement('button');card.type='button';
-      const active=pickerMode==='swap'?state.swapSource:state.sel;
-      card.className='mcard'+(active&&active.id===it.b.id&&active.skin.name===it.s.name?' on':'');
-      const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';card.appendChild(img);
-      const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);
-      card.addEventListener('click',()=>pickerMode==='swap'?selectSwapSkin(it.key,it.i):selectSkin(it.key,it.i));
-      grid.appendChild(card);
-    });
-    wrap.appendChild(grid);
+  const grid=document.createElement('div');grid.className='grid model-grid';
+  items.forEach(it=>{
+    const card=document.createElement('button');card.type='button';
+    const active=pickerMode==='swap'?state.swapSource:state.sel;
+    card.className='mcard'+(active&&active.id===it.b.id&&active.skin.name===it.s.name?' on':'');
+    const img=document.createElement('img');img.dataset.key=it.key;img.dataset.i=it.i;img.alt=it.s.name;img.loading='lazy';img.decoding='async';setThumbFallback(img);card.appendChild(img);
+    const p=document.createElement('p');p.textContent=it.s.name;card.appendChild(p);
+    const pack=document.createElement('small');pack.className='mcard-pack';pack.textContent='PACK '+it.b.id;card.appendChild(pack);
+    card.addEventListener('click',()=>pickerMode==='swap'?selectSwapSkin(it.key,it.i):selectSkin(it.key,it.i));
+    grid.appendChild(card);
   });
+  wrap.appendChild(grid);
   fillThumbs(items);
 }
-async function fillThumbs(items){for(const it of items){const imgEl=document.querySelector('img[data-key="'+it.key+'"][data-i="'+it.i+'"]');if(!imgEl)continue;const ck=it.key+'|'+it.s.tex;if(thumbCache[ck]){imgEl.src=thumbCache[ck];continue}try{await initASTC();const B=await getBundle(it.key),resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+it.s.resOff,mip0=Math.ceil(it.s.tw/8)*Math.ceil(it.s.th/8)*16;let rgba=state.texCache[ck];if(!rgba){rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),it.s.tw,it.s.th),it.s.tw,it.s.th);state.texCache[ck]=rgba}const url=await thumbFor(it,rgba);thumbCache[ck]=url;imgEl.src=url}catch(e){console.warn(e);imgEl.style.background='#1a1424'}await new Promise(r=>setTimeout(r,0))}}
+async function fillThumbs(items){
+  for(const it of items){
+    const imgEl=document.querySelector('img[data-key="'+it.key+'"][data-i="'+it.i+'"]');if(!imgEl)continue;
+    const ck=it.key+'|'+it.s.tex;
+    if(thumbCache[ck]){imgEl.src=thumbCache[ck];imgEl.classList.remove('thumb-fallback');continue}
+    try{
+      await initASTC();const B=await getBundle(it.key),payload=getTexturePayload(B,it.s,'preview '+it.s.name);
+      let rgba=state.texCache[ck];
+      if(!rgba){rgba=flipRows(await astcDecode(payload.data,it.s.tw,it.s.th,payload.header.info.block),it.s.tw,it.s.th);state.texCache[ck]=rgba}
+      const url=await thumbFor(it,rgba);if(!url)throw new Error('Mesh preview tidak tersedia');
+      thumbCache[ck]=url;imgEl.src=url;imgEl.classList.remove('thumb-fallback');
+    }catch(e){console.warn('Preview '+it.s.name+':',e);setThumbFallback(imgEl)}
+    await new Promise(r=>setTimeout(r,0));
+  }
+}
 function geoFrom(m){const g=new THREE.BufferGeometry(),p=new Float32Array(m.verts.length*3),n=new Float32Array(m.norms.length*3),u=new Float32Array(m.uvs.length*2);m.verts.forEach((v,i)=>{p[i*3]=v[0];p[i*3+1]=v[1];p[i*3+2]=v[2]});m.norms.forEach((v,i)=>{n[i*3]=v[0];n[i*3+1]=v[1];n[i*3+2]=v[2]});m.uvs.forEach((v,i)=>{u[i*2]=v[0];u[i*2+1]=v[1]});g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setIndex(m.idx);g.computeBoundingSphere();g.center();return g}
 function thumbInit(){if(thR)return;const cv=document.createElement('canvas');cv.width=cv.height=300;thR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});thR.setSize(300,300,false);thR.outputEncoding=THREE.sRGBEncoding;thScene=new THREE.Scene();thCam=new THREE.PerspectiveCamera(32,1,.01,100);thScene.add(new THREE.HemisphereLight(0xcdb8f5,0x14101c,.65));const d1=new THREE.DirectionalLight(0xffffff,.8);d1.position.set(2.2,3,4);thScene.add(d1);const d2=new THREE.DirectionalLight(0x8f7bd6,.3);d2.position.set(-3,-1,-2);thScene.add(d2)}
 async function thumbFor(it,rgba){thumbInit();const m=it.b.meshes[it.s.mesh];if(!m)return'';const cv=makeCanvas(rgba,it.s.tw,it.s.th),tex=new THREE.CanvasTexture(cv);const material=new THREE.MeshStandardMaterial({map:tex,metalness:.04,roughness:.82});const geo=geoFrom(m),mesh=new THREE.Mesh(geo,material);mesh.scale.setScalar(1.15/(geo.boundingSphere.radius||1));thScene.add(mesh);thCam.position.set(0,.06,3.05);thCam.lookAt(0,0,0);thR.render(thScene,thCam);const url=thR.domElement.toDataURL('image/jpeg',.82);thScene.remove(mesh);geo.dispose();material.dispose();tex.dispose();return url}
@@ -10528,12 +11173,16 @@ function renderEditor(){
 }
 function markEditorDirty(){state.textureApplied=false;state.hasTextureEdits=true;state.textureEdited=true;$('#applyStatus').textContent='PERUBAHAN BELUM DITERAPKAN';renderEditor()}
 function updateLayerControls(){
-  const layer=state.editorLayers[state.activeLayer],overlay=$('#photoOverlay'),outline=$('#photoOutline');
+  const layer=state.editorLayers[state.activeLayer];
   $('#btnDuplicate').disabled=!layer;
-  if(!layer){overlay.hidden=true;return}
-  const r=layerRect(layer);overlay.hidden=false;
-  outline.style.left=(r.x/512*100)+'%';outline.style.top=(r.y/512*100)+'%';
-  outline.style.width=(r.w/512*100)+'%';outline.style.height=(r.h/512*100)+'%';
+  $('#btnDeleteLayer').disabled=!layer;
+  $('#btnDragPhoto').disabled=!layer;
+  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.disabled=!layer);
+  const panel=$('#photoToolPanel');if(panel)panel.classList.toggle('is-empty',!layer);
+  if(!layer&&photoMoveMode){
+    photoMoveMode=false;$('#editorCanvasWrap').classList.remove('drag-mode');
+    $('#btnDragPhoto').setAttribute('aria-pressed','false');
+  }
 }
 function addLayer(image,scale){state.editorLayers.push({image,x:0,y:0,scale:scale,stretch:1,stretchY:1});state.activeLayer=state.editorLayers.length-1;markEditorDirty();toast('FOTO DITAMBAHKAN')}
 function loadPhoto(file,mode){
@@ -10561,61 +11210,96 @@ function applyTexture(){
   renderEditor();state.appliedCanvas=cloneCanvas($('#editorCanvas'));applyCanvasToModel(state.appliedCanvas);
   state.textureApplied=true;$('#applyStatus').textContent='TEXTURE SUDAH DITERAPKAN';renderModelThumb();closeSheet('#sheetEdit');toast('TEXTURE DITERAPKAN KE MODEL');
 }
-function bindEditorCanvasDrag(){
+let photoMoveMode=false;
+function bindEditorCanvasSelection(){
   const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;
+  const hitLayer=e=>{
+    const rect=cv.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*512/Math.max(1,rect.width);
+    const y=(e.clientY-rect.top)*512/Math.max(1,rect.height);
+    for(let i=state.editorLayers.length-1;i>=0;i--){
+      const r=layerRect(state.editorLayers[i]);
+      if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i;
+    }
+    return -1;
+  };
+  cv.addEventListener('click',e=>{
+    if(photoMoveMode)return;
+    const hit=hitLayer(e);
+    if(hit>=0){state.activeLayer=hit;updateLayerControls();}
+  });
   cv.addEventListener('pointerdown',e=>{
+    if(!photoMoveMode||pointer!==null)return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    const rect=cv.getBoundingClientRect(),x=(e.clientX-rect.left)*512/Math.max(1,rect.width),y=(e.clientY-rect.top)*512/Math.max(1,rect.height);
-    let hit=-1;
-    for(let i=state.editorLayers.length-1;i>=0;i--){const r=layerRect(state.editorLayers[i]);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){hit=i;break}}
-    if(hit<0)return;
-    state.activeLayer=hit;updateLayerControls();pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-    try{cv.setPointerCapture(pointer)}catch(_){}e.preventDefault();
+    const hit=hitLayer(e);if(hit<0)return;
+    state.activeLayer=hit;updateLayerControls();
+    pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+    try{cv.setPointerCapture(pointer)}catch(_){}
+    e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
     if(pointer===null||e.pointerId!==pointer)return;
-    const r=cv.getBoundingClientRect(),sx=512/Math.max(1,r.width),sy=512/Math.max(1,r.height),l=state.editorLayers[state.activeLayer];
-    if(!l)return;l.x+=(e.clientX-lastX)*sx;l.y+=(e.clientY-lastY)*sy;lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
+    const r=cv.getBoundingClientRect(),l=state.editorLayers[state.activeLayer];if(!l)return;
+    l.x+=(e.clientX-lastX)*512/Math.max(1,r.width);
+    l.y+=(e.clientY-lastY)*512/Math.max(1,r.height);
+    lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
   });
   const finish=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};
   cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
 }
-let photoInteraction=null;
-function bindPhotoHandles(){
-  document.querySelectorAll('[data-control]').forEach(handle=>{
-    handle.addEventListener('pointerdown',e=>{
-      const layer=state.editorLayers[state.activeLayer];if(!layer)return;
-      if(e.pointerType==='mouse'&&e.button!==0)return;
-      photoInteraction={id:e.pointerId,control:handle.dataset.control,x:e.clientX,y:e.clientY,layer,scale:layer.scale,stretch:layer.stretch,stretchY:layer.stretchY||1,rect:layerRect(layer)};
-      try{handle.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();e.stopPropagation();
-    });
-    handle.addEventListener('pointermove',e=>{
-      const a=photoInteraction;if(!a||a.id!==e.pointerId)return;
-      const dx=e.clientX-a.x,dy=e.clientY-a.y,l=a.layer;
-      if(a.control==='move'){const wrap=$('#editorCanvas').getBoundingClientRect();l.x+=(dx*512/Math.max(1,wrap.width));l.y+=(dy*512/Math.max(1,wrap.height));a.x=e.clientX;a.y=e.clientY}
-      else if(a.control==='zoom'){l.scale=Math.max(.12,Math.min(4,a.scale*Math.exp(-dy*.008)))}
-      else if(a.control==='left'||a.control==='right'){const outward=a.control==='left'?-dx:dx;const nw=Math.max(28,a.rect.w+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().width));l.stretch=Math.max(.08,Math.min(8,a.stretch*nw/Math.max(1,a.rect.w)))}
-      else if(a.control==='top'||a.control==='bottom'){const outward=a.control==='top'?-dy:dy;const nh=Math.max(28,a.rect.h+outward*2*512/Math.max(1,$('#editorCanvas').getBoundingClientRect().height));l.stretchY=Math.max(.08,Math.min(8,a.stretchY*nh/Math.max(1,a.rect.h)))}
-      markEditorDirty();e.preventDefault();e.stopPropagation();
-    });
-    const finish=e=>{if(photoInteraction&&photoInteraction.id===e.pointerId)photoInteraction=null};
-    handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
+function setPhotoMoveMode(on){
+  photoMoveMode=!!on;
+  $('#editorCanvasWrap').classList.toggle('drag-mode',photoMoveMode);
+  $('#btnDragPhoto').setAttribute('aria-pressed',String(photoMoveMode));
+  $('#btnDragPhoto').title=photoMoveMode?'Nonaktifkan geser foto':'Aktifkan geser foto';
+}
+
+function deleteActivePhoto(){
+  if(state.activeLayer<0||!state.editorLayers[state.activeLayer])return;
+  state.editorLayers.splice(state.activeLayer,1);
+  state.activeLayer=state.editorLayers.length?Math.min(state.activeLayer,state.editorLayers.length-1):-1;
+  markEditorDirty();toast('FOTO DIHAPUS');
+}
+function adjustActivePhoto(action){
+  const l=state.editorLayers[state.activeLayer];if(!l)return;
+  const step=18,scaleStep=1.12;
+  switch(action){
+    case 'move-up':l.y-=step;break;
+    case 'move-down':l.y+=step;break;
+    case 'move-left':l.x-=step;break;
+    case 'move-right':l.x+=step;break;
+    case 'zoom-in':l.scale=Math.min(4,l.scale*scaleStep);break;
+    case 'zoom-out':l.scale=Math.max(.12,l.scale/scaleStep);break;
+    case 'width-up':l.stretch=Math.min(8,(Number(l.stretch)||1)*scaleStep);break;
+    case 'width-down':l.stretch=Math.max(.08,(Number(l.stretch)||1)/scaleStep);break;
+    case 'height-up':l.stretchY=Math.min(8,(Number(l.stretchY)||1)*scaleStep);break;
+    case 'height-down':l.stretchY=Math.max(.08,(Number(l.stretchY)||1)/scaleStep);break;
+  }
+  markEditorDirty();
+}
+function bindPhotoTools(){
+  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.addEventListener('click',()=>adjustActivePhoto(btn.dataset.photoAdjust)));
+  $('#btnDeleteLayer').addEventListener('click',deleteActivePhoto);
+  $('#btnDragPhoto').addEventListener('click',()=>{
+    if(!state.editorLayers[state.activeLayer])return;
+    setPhotoMoveMode(!photoMoveMode);
+    toast(photoMoveMode?'MODE GESER AKTIF':'MODE GESER NONAKTIF');
   });
-  $('#photoDuplicateHandle').addEventListener('click',duplicateLayer);
 }
 
 function rgbaAt(w,h,srcCanvas){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,w,h);return g.getImageData(0,0,w,h).data}
-function astcMipBytes(w,h){return Math.ceil(w/8)*Math.ceil(h/8)*16}
-async function encodeAstcMipChain(sourceCanvas,width,height,capacity){
+async function encodeAstcMipChain(sourceCanvas,width,height,capacity,block=8){
+  const expectedChain=astcMipChainBytes(width,height,block);
+  if(expectedChain.byteLength>capacity)throw new Error('Kapasitas bundle terlalu kecil untuk mip '+block+'x'+block+' ASTC');
   let w=width,h=height,current=document.createElement('canvas');
   current.width=w;current.height=h;
   let ctx=current.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(sourceCanvas,0,0,w,h);
   const levels=[];let total=0;
   for(let level=0;level<16;level++){
     const rgba=flipRows(rgbaAt(w,h,current),w,h);
-    const encoded=await astcEncode(rgba,w,h);
-    const expected=astcMipBytes(w,h);
-    if(encoded.length!==expected)throw new Error('Ukuran mip ASTC tidak valid pada '+w+'x'+h);
+    const encoded=await astcEncode(rgba,w,h,block);
+    const expected=astcMipBytes(w,h,block);
+    if(encoded.length!==expected)throw new Error('Ukuran mip ASTC '+block+'x'+block+' tidak valid pada '+w+'x'+h);
     levels.push(encoded);total+=encoded.length;
     if(w===1&&h===1)break;
     const nw=Math.max(1,Math.floor(w/2)),nh=Math.max(1,Math.floor(h/2));
@@ -10623,6 +11307,7 @@ async function encodeAstcMipChain(sourceCanvas,width,height,capacity){
     const nc=next.getContext('2d');nc.imageSmoothingEnabled=true;nc.imageSmoothingQuality='high';nc.drawImage(current,0,0,nw,nh);
     current=next;w=nw;h=nh;
   }
+  if(total!==expectedChain.byteLength||levels.length!==expectedChain.mipCount)throw new Error('Rantai mip ASTC tidak lengkap');
   if(total>capacity)throw new Error('Mip ASTC ('+total+' byte) melebihi ruang texture ('+capacity+' byte)');
   const packed=new Uint8Array(capacity);let offset=0;
   for(const level of levels){packed.set(level,offset);offset+=level.length}
@@ -10643,9 +11328,11 @@ async function doExport(version){
     const targetIndex=targetMeta.skins.findIndex(s=>s.name===state.sel.skin.name);
     if(targetIndex<0)throw new Error('Slot model tujuan tidak ditemukan pada versi '+version);
     const skin=targetMeta.skins[targetIndex];
-    if(!skin||skin.tfmt!==51)throw new Error('Texture model tujuan ini tidak didukung');
+    if(!skin)throw new Error('Slot texture model tujuan tidak ditemukan');
+    const targetTextureFormat=requireAstcFormat(skin);
     if(state.hasTextureEdits&&!state.textureApplied)throw new Error('Terapkan texture ke model terlebih dahulu');
     const B=await getBundle(targetKey);setProcessProgress(13,'MEMBACA BUNDLE');await tick();
+    const targetPayload=getTexturePayload(B,skin,'tujuan ekspor');
     const meshPatches=[];
     if(state.swapSource){
       const wantedMesh=state.swapSource.meshName||state.swapSource.skin.mesh;
@@ -10653,7 +11340,7 @@ async function doExport(version){
       const sourceMesh=sourceMeta&&sourceMeta.meshes&&sourceMeta.meshes[wantedMesh];
       const outputMesh=targetMeta.meshes&&targetMeta.meshes[wantedMesh];
       const baseMesh=targetMeta.meshes&&targetMeta.meshes[skin.mesh];
-      if(!sourceMeta||state.swapSource.skin.tfmt!==51||skin.tw!==state.swapSource.skin.tw||skin.th!==state.swapSource.skin.th||
+      if(!sourceMeta||textureFormatInfo(state.swapSource.skin).kind!=='astc'||state.swapSource.skin.tfmt!==skin.tfmt||skin.tw!==state.swapSource.skin.tw||skin.th!==state.swapSource.skin.th||
          !meshLayoutCompatible(sourceMesh,outputMesh)||!baseMesh||submeshCount(outputMesh)!==submeshCount(baseMesh))
         throw new Error('Skin/model tidak lolos validasi layout mesh untuk versi '+version+'. Pilih pengganti lain.');
       const meshMeta=targetMeta.meshSwap&&targetMeta.meshSwap.meshes&&targetMeta.meshSwap.meshes[wantedMesh];
@@ -10676,8 +11363,8 @@ async function doExport(version){
       }
       if(!meshPatches.length)throw new Error('Tidak ada referensi model yang dapat diganti pada bundle ini.');
     }
-    const resS=B.info.nodes.find(n=>n[3].endsWith('.resS'));if(!resS)throw new Error('Data texture bundle tidak ditemukan');
-    const blobOff=resS[0]+skin.resOff;
+    const resS=targetPayload.resS;
+    const blobOff=targetPayload.offset;
     const texturePatches=[];
 
     // When a replacement skin is selected and the user did not edit its image,
@@ -10688,11 +11375,12 @@ async function doExport(version){
       const sourceBundle=await getBundle(state.swapSource.key);
       const sourceSkin=state.swapSource.skin;
       const sourceResS=sourceBundle.info.nodes.find(n=>n[3].endsWith('.resS'));
-      if(!sourceMeta||!sourceResS||sourceSkin.tfmt!==51||skin.tfmt!==51||
+      if(!sourceMeta||!sourceResS||sourceSkin.tfmt!==skin.tfmt||
          sourceSkin.tw!==skin.tw||sourceSkin.th!==skin.th||
          sourceSkin.tmips!==skin.tmips||sourceSkin.resSize!==skin.resSize)
         throw new Error('Texture asli pengganti tidak identik format/dimensinya dengan slot tujuan');
-      const sourceBlobOff=sourceResS[0]+sourceSkin.resOff;
+      const sourcePayload=getTexturePayload(sourceBundle,sourceSkin,'sumber pengganti');
+      const sourceBlobOff=sourcePayload.offset;
       if(!Number.isSafeInteger(sourceBlobOff)||sourceBlobOff<0||sourceBlobOff+sourceSkin.resSize>sourceBundle.stream.length||
          !Number.isSafeInteger(blobOff)||blobOff<0||blobOff+skin.resSize>B.stream.length)
         throw new Error('Lokasi data ASTC berada di luar bundle');
@@ -10705,8 +11393,8 @@ async function doExport(version){
         throw new Error('Field '+label+' berada di luar bundle');
       const sv=new DataView(sourceBundle.stream.buffer,sourceBundle.stream.byteOffset,sourceBundle.stream.byteLength);
       const tv=new DataView(B.stream.buffer,B.stream.byteOffset,B.stream.byteLength);
-      const sourceMipBytes=sv.getUint32(sourceSkin.fields.cs,true);
-      const sourceMipCount=sv.getUint32(sourceSkin.fields.mip,true);
+      const sourceMipBytes=sourcePayload.header.dataSize;
+      const sourceMipCount=sourcePayload.header.mipCount;
       if(tv.getUint32(skin.fields.mip,true)!==skin.tmips)
         throw new Error('Header mip texture tujuan tidak sesuai metadata; ekspor dihentikan');
       if(!sourceMipBytes||sourceMipBytes>sourceSkin.resSize||sourceMipCount!==sourceSkin.tmips)
@@ -10721,10 +11409,10 @@ async function doExport(version){
       const ladder=[512,448,384,320,256];let built=null;
       for(let i=0;i<ladder.length;i++){
         const res=ladder[i];setProcessProgress(18+i*11,'ENCODE MIP ASTC '+res);await tick();
-        const chain=await encodeAstcMipChain(srcCanvas,res,res,skin.resSize);
+        const chain=await encodeAstcMipChain(srcCanvas,res,res,skin.resSize,targetTextureFormat.block);
         const patches=[{off:blobOff,data:chain.data},
           {off:skin.fields.w,data:u32le(res)},{off:skin.fields.h,data:u32le(res)},
-          {off:skin.fields.cs,data:u32le(chain.byteLength)},{off:skin.fields.mip,data:u32le(chain.mipCount)},
+          {off:skin.fields.cs,data:u32le(chain.byteLength)},{off:skin.fields.fmt,data:u32le(skin.tfmt)},{off:skin.fields.mip,data:u32le(chain.mipCount)},
           ...meshPatches];
         setProcessProgress(22+i*11,'MENYUSUN BUNDLE');await tick();
         const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});
@@ -10760,7 +11448,17 @@ async function doExport(version){
   }catch(e){console.error(e);toast('PROSES GAGAL: '+e.message)}finally{resetProcessButton()}
 }
 
-async function downloadTexture(){if(!state.sel){toast('PILIH MODEL DULU');return}try{await initASTC();const B=await getBundle(state.sel.key),skin=state.sel.skin;let rgba=state.origRGBA;if(!rgba){const resS=B.info.nodes.find(n=>n[3].endsWith('.resS')),off=resS[0]+skin.resOff,mip0=Math.ceil(skin.tw/8)*Math.ceil(skin.th/8)*16;rgba=flipRows(await astcDecode(B.stream.subarray(off,off+mip0),skin.tw,skin.th),skin.tw,skin.th)}const cv=makeCanvas(rgba,skin.tw,skin.th);cv.toBlob(blob=>{if(!blob){toast('GAGAL MEMBUAT TEXTURE');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=skin.tex+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),8000)},'image/png');toast('TEXTURE DIUNDUH')}catch(e){console.error(e);toast('GAGAL MENGUNDUH TEXTURE')}}
+async function downloadTexture(){
+  if(!state.sel){toast('PILIH MODEL DULU');return}
+  try{
+    await initASTC();const B=await getBundle(state.sel.key),skin=state.sel.skin,payload=getTexturePayload(B,skin,'unduhan texture');
+    let rgba=state.origRGBA;
+    if(!rgba)rgba=flipRows(await astcDecode(payload.data,skin.tw,skin.th,payload.header.info.block),skin.tw,skin.th);
+    const cv=makeCanvas(rgba,skin.tw,skin.th);
+    cv.toBlob(blob=>{if(!blob){toast('GAGAL MEMBUAT TEXTURE');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=skin.tex+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),8000)},'image/png');
+    toast('TEXTURE DIUNDUH');
+  }catch(e){console.error(e);toast('GAGAL MENGUNDUH TEXTURE: '+e.message)}
+}
 
 function moveStageToEditor(){
   const stage=$('#mainStage'),slot=$('#editor3dSlot');if(!stage||!slot)return;
@@ -10777,10 +11475,10 @@ function closeSheet(id){
   $(id).classList.remove('on');
   if(id==='#sheetEdit'){
     if(!state.textureApplied&&state.appliedCanvas)applyCanvasToModel(state.appliedCanvas);
-    photoInteraction=null;restoreStageHome();
+    setPhotoMoveMode(false);restoreStageHome();
   }
 }
-window.__dbg=()=>({state,astcReady,getBundle,astcDecode,astcEncode,DATA});
+window.__dbg=()=>({state,astcReady,astcContexts,getBundle,astcDecode,astcEncode,DATA});
 window.addEventListener('DOMContentLoaded',()=>{
   try{initViewer()}catch(e){console.error(e);toast('PREVIEW 3D TIDAK DAPAT DIMUAT')}
   updateUI();$('#empty').style.display='flex';
@@ -10789,6 +11487,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnSwap').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}openModelSheet('swap')});
   $('#closeModel').addEventListener('click',()=>closeSheet('#sheetModel'));
   $('#btnTex').addEventListener('click',downloadTexture);
+  $('#btnGuide').addEventListener('click',()=>$('#guideSheet').classList.add('on'));
+  $('#closeGuide').addEventListener('click',()=>$('#guideSheet').classList.remove('on'));
+  $('#guideSheet').addEventListener('click',e=>{if(e.target===$('#guideSheet'))$('#guideSheet').classList.remove('on')});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#guideSheet').classList.remove('on')});
   $('#btnEditor').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}showEditorState();$('#sheetEdit').classList.add('on');moveStageToEditor()});
   $('#closeEdit').addEventListener('click',()=>closeSheet('#sheetEdit'));
   $('#btnPickPhoto').addEventListener('click',()=>choosePhoto('replace'));
@@ -10796,14 +11498,20 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnDuplicate').addEventListener('click',duplicateLayer);
   $('#btnApplyTexture').addEventListener('click',applyTexture);
   $('#filePhoto').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)loadPhoto(f,nextPhotoMode);e.target.value=''});
-  bindEditorCanvasDrag();
-  bindPhotoHandles();
+  bindEditorCanvasSelection();
+  bindPhotoTools();
+  $('#btnDesktopMode').addEventListener('click',()=>{
+    const sheet=$('#sheetEdit'),on=!sheet.classList.contains('desktop-mode');
+    sheet.classList.toggle('desktop-mode',on);
+    $('#btnDesktopMode').setAttribute('aria-pressed',String(on));
+    requestAnimationFrame(()=>{try{resize()}catch(e){console.warn('Resize mode desktop:',e)}});
+  });
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
   $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=.16;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
   $('#btnRot').addEventListener('click',()=>{state.autoRot=!state.autoRot;$('#btnRot').classList.toggle('on',state.autoRot)});
-  ['#closeModel','#closeEdit','#closeVersion'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
+  ['#closeModel','#closeEdit','#closeVersion','#closeGuide'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
 });
 })();
 </script>
