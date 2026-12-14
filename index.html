@@ -10473,14 +10473,22 @@ function validateTextureHeader(stream,skin,label='texture'){
   const fields=['w','h','cs','fmt','mip'];
   for(const key of fields){const off=Number(f[key]);if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Header '+label+' ('+key+') berada di luar bundle');}
   const view=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  // The serialized Texture2D header in the bundle is authoritative. Static
+  // catalogue dimensions can be stale across ORI/MAX revisions.
   const width=view.getUint32(f.w,true),height=view.getUint32(f.h,true),dataSize=view.getUint32(f.cs,true),format=view.getUint32(f.fmt,true),mipCount=view.getUint32(f.mip,true);
-  if(width!==Number(skin.tw)||height!==Number(skin.th))throw new Error('Dimensi header '+label+' tidak cocok dengan metadata');
-  if(format!==Number(skin.tfmt))throw new Error('Format header '+label+' berbeda dari metadata');
-  if(mipCount!==Number(skin.tmips))throw new Error('Jumlah mip '+label+' tidak cocok dengan metadata');
-  if(!dataSize||dataSize>Number(skin.resSize))throw new Error('Ukuran data '+label+' melebihi ruang texture');
-  const info=requireAstcFormat(skin),firstMip=astcMipBytes(width,height,info.block),chain=astcMipChainBytes(width,height,info.block);
-  if(firstMip>Number(skin.resSize)||firstMip>dataSize)throw new Error('Mip utama '+label+' tidak lengkap');
-  if(chain.mipCount!==mipCount||chain.byteLength>Number(skin.resSize)||chain.byteLength!==dataSize)throw new Error('Rantai mip '+label+' tidak lengkap atau ukuran header tidak cocok dengan format '+info.label);
+  if(!width||!height||width>8192||height>8192)throw new Error('Dimensi header '+label+' tidak masuk akal');
+  const liveSkin={tfmt:format};
+  const info=requireAstcFormat(liveSkin);
+  const capacity=Number(skin.resSize);
+  if(!Number.isSafeInteger(capacity)||capacity<=0)throw new Error('Kapasitas resource '+label+' tidak valid');
+  if(!dataSize||dataSize>capacity)throw new Error('Ukuran data '+label+' melebihi ruang texture');
+  const firstMip=astcMipBytes(width,height,info.block),chain=astcMipChainBytes(width,height,info.block);
+  if(firstMip>capacity||firstMip>dataSize)throw new Error('Mip utama '+label+' tidak lengkap');
+  if(chain.mipCount!==mipCount||chain.byteLength>capacity||chain.byteLength!==dataSize)
+    throw new Error('Header texture '+label+' tidak konsisten: '+width+'x'+height+', '+info.label+', '+mipCount+' mip, '+dataSize+' byte');
+  // Refresh the catalogue record from the actual serialized header so all
+  // later preview, resize, swap, and export steps use live values.
+  skin.tw=width;skin.th=height;skin.tfmt=format;skin.tmips=mipCount;
   return{width,height,dataSize,format,mipCount,firstMip,chainBytes:chain.byteLength,info};
 }
 function getTexturePayload(bundle,skin,label='texture'){
@@ -11497,10 +11505,10 @@ async function doExport(version){
     if(targetIndex<0)throw new Error('Slot model tujuan tidak ditemukan pada versi '+version);
     const skin=targetMeta.skins[targetIndex];
     if(!skin)throw new Error('Slot texture model tujuan tidak ditemukan');
-    const targetTextureFormat=requireAstcFormat(skin);
     if(state.hasTextureEdits&&!state.textureApplied)throw new Error('Terapkan texture ke model terlebih dahulu');
     const B=await getBundle(targetKey);setProcessProgress(13,'MEMBACA BUNDLE');await tick();
     const targetPayload=getTexturePayload(B,skin,'tujuan ekspor');
+    const targetTextureFormat=targetPayload.header.info;
     const meshPatches=[];
     if(state.swapSource){
       const wantedMesh=state.swapSource.meshName||state.swapSource.skin.mesh;
@@ -11574,7 +11582,8 @@ async function doExport(version){
     }else if(state.textureEdited){
       const srcCanvas=state.appliedCanvas||state.baseCanvas;
       if(!srcCanvas)throw new Error('Texture belum tersedia');
-      const ladder=[512,256];let built=null;
+      const preferred=Math.min(512,Math.min(Number(skin.tw)||512,Number(skin.th)||512));
+      const ladder=preferred>=512?[512,256]:[preferred];let built=null;
       for(let i=0;i<ladder.length;i++){
         const res=ladder[i];setProcessProgress(18+i*11,'ENCODE MIP ASTC '+res);await tick();
         const chain=await encodeAstcMipChain(srcCanvas,res,res,skin.resSize,targetTextureFormat.block);
