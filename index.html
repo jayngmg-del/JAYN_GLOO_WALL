@@ -552,27 +552,24 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
       <div class="editor-canvas-shell" id="editorCanvasWrap">
         <canvas id="editorCanvas" width="512" height="512" aria-label="Foto texture yang sedang diatur"></canvas>
         <div class="photo-overlay-controls" id="photoOverlayControls" aria-label="Kontrol langsung pada foto">
-          <button type="button" class="photo-overlay-btn photo-zoom-out" data-photo-adjust="zoom-out" title="Perkecil foto" aria-label="Perkecil foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m15.5 15.5 5 5M7.2 10.5h6.6"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-zoom-in" data-photo-adjust="zoom-in" title="Perbesar foto" aria-label="Perbesar foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m15.5 15.5 5 5M10.5 7.2v6.6M7.2 10.5h6.6"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-width-down" data-photo-adjust="width-down" title="Regangkan sisi kiri ke dalam" aria-label="Kurangi lebar foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 2.5 12 8 20M16 4l5.5 8L16 20M3 12h18"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-width-up" data-photo-adjust="width-up" title="Regangkan sisi kanan ke luar" aria-label="Tambah lebar foto">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19M8 4 2.5 12 8 20M16 4l5.5 8L16 20"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-height-up" data-photo-adjust="height-up" title="Regangkan bagian atas" aria-label="Tambah tinggi foto dari atas">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-6 6 6-6 6 6"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-height-down" data-photo-adjust="height-down" title="Regangkan bagian bawah" aria-label="Tambah tinggi foto dari bawah">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-6-6 6 6 6-6"/></svg>
-          </button>
-          <button type="button" class="photo-overlay-btn photo-move" id="btnDragPhoto" disabled aria-pressed="false" title="Aktifkan geser foto" aria-label="Aktifkan geser foto">
+          <div class="photo-drag-handle photo-scale" data-photo-drag="scale" role="slider" tabindex="0" aria-label="Seret untuk memperbesar atau memperkecil foto" title="Seret diagonal: keluar untuk zoom, masuk untuk perkecil">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6M4 4v6M4 4l6 6M20 20h-6M20 20v-6M20 20l-6-6"/></svg>
+          </div>
+          <div class="photo-drag-handle photo-width-left" data-photo-drag="width-left" role="slider" tabindex="0" aria-label="Seret sisi kiri untuk mengatur lebar foto" title="Seret kiri atau kanan untuk mengubah lebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 2.5 12 8 19M16 5l5.5 7-5.5 7M2.5 12h19"/></svg>
+          </div>
+          <div class="photo-drag-handle photo-width-right" data-photo-drag="width-right" role="slider" tabindex="0" aria-label="Seret sisi kanan untuk mengatur lebar foto" title="Seret kiri atau kanan untuk mengubah lebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 2.5 12 8 19M16 5l5.5 7-5.5 7M2.5 12h19"/></svg>
+          </div>
+          <div class="photo-drag-handle photo-height-top" data-photo-drag="height-top" role="slider" tabindex="0" aria-label="Seret bagian atas untuk mengatur tinggi foto" title="Seret atas atau bawah untuk mengubah tinggi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8 12 2.5 19 8M5 16l7 5.5 7-5.5M12 2.5v19"/></svg>
+          </div>
+          <div class="photo-drag-handle photo-height-bottom" data-photo-drag="height-bottom" role="slider" tabindex="0" aria-label="Seret bagian bawah untuk mengatur tinggi foto" title="Seret atas atau bawah untuk mengubah tinggi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8 12 2.5 19 8M5 16l7 5.5 7-5.5M12 2.5v19"/></svg>
+          </div>
+          <div class="photo-drag-handle photo-move" id="btnDragPhoto" data-photo-drag="move" role="slider" tabindex="0" aria-label="Seret untuk menggeser foto" title="Seret untuk menggeser foto">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3m3-3 3 3M22 12l-3-3m3 3-3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3"/></svg>
-          </button>
+          </div>
           <button type="button" class="photo-overlay-btn photo-delete" id="btnDeleteLayer" disabled title="Hapus foto" aria-label="Hapus foto">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
           </button>
@@ -11189,8 +11186,10 @@ function updateLayerControls(){
   const layer=state.editorLayers[state.activeLayer],locked=!!(layer&&layer.locked),canEdit=!!layer&&!locked;
   $('#btnDuplicate').disabled=!canEdit;
   $('#btnDeleteLayer').disabled=!canEdit;
-  $('#btnDragPhoto').disabled=!canEdit;
-  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.disabled=!canEdit);
+  document.querySelectorAll('[data-photo-drag]').forEach(handle=>{
+    handle.classList.toggle('is-disabled',!canEdit);
+    handle.setAttribute('aria-disabled',String(!canEdit));
+  });
   const lockBtn=$('#btnLockPhoto');
   if(lockBtn){
     lockBtn.disabled=!layer;
@@ -11200,25 +11199,21 @@ function updateLayerControls(){
     lockBtn.setAttribute('aria-label',locked?'Buka kunci foto':'Kunci foto');
     lockBtn.title=locked?'Buka kunci foto':'Kunci foto';
   }
-  if((!canEdit)&&photoMoveMode){
-    photoMoveMode=false;$('#editorCanvasWrap').classList.remove('drag-mode');
-    $('#btnDragPhoto').setAttribute('aria-pressed','false');
-  }
+  if(!canEdit)setPhotoMoveMode(false);
   positionPhotoOverlayControls(layer);
 }
 function positionPhotoOverlayControls(layer){
   const wrap=$('#editorCanvasWrap');if(!wrap)return;
-  const keys=['.photo-zoom-out','.photo-zoom-in','.photo-width-down','.photo-width-up','.photo-height-up','.photo-height-down','.photo-move','.photo-delete'];
+  const keys=['.photo-scale','.photo-width-left','.photo-width-right','.photo-height-top','.photo-height-bottom','.photo-move','.photo-delete'];
   if(!layer){keys.forEach(sel=>{const el=wrap.querySelector(sel);if(el){el.style.left='50%';el.style.top='50%'}});return}
-  const r=layerRect(layer),clamp=v=>Math.max(14,Math.min(498,v));
+  const r=layerRect(layer),clamp=v=>Math.max(10,Math.min(502,v));
   const put=(sel,x,y)=>{const el=wrap.querySelector(sel);if(!el)return;el.style.left=(clamp(x)/512*100)+'%';el.style.top=(clamp(y)/512*100)+'%'};
-  // All handles follow the actual selected photo bounds, including zoom and stretch changes.
-  put('.photo-zoom-out',r.x+15,r.y+15);
-  put('.photo-zoom-in',r.x+48,r.y+15);
-  put('.photo-width-down',r.x,r.y+r.h/2);
-  put('.photo-width-up',r.x+r.w,r.y+r.h/2);
-  put('.photo-height-up',r.x+r.w/2,r.y);
-  put('.photo-height-down',r.x+r.w/2,r.y+r.h);
+  // Drag handles sit on the selected photo's actual edges and corners.
+  put('.photo-scale',r.x,r.y);
+  put('.photo-width-left',r.x,r.y+r.h/2);
+  put('.photo-width-right',r.x+r.w,r.y+r.h/2);
+  put('.photo-height-top',r.x+r.w/2,r.y);
+  put('.photo-height-bottom',r.x+r.w/2,r.y+r.h);
   put('.photo-move',r.x,r.y+r.h);
   put('.photo-delete',r.x+r.w,r.y+r.h);
 }
@@ -11253,7 +11248,7 @@ function applyTexture(){
 }
 let photoMoveMode=false;
 function bindEditorCanvasSelection(){
-  const cv=$('#editorCanvas');let pointer=null,lastX=0,lastY=0;
+  const cv=$('#editorCanvas');
   const hitLayer=e=>{
     const rect=cv.getBoundingClientRect();
     const x=(e.clientX-rect.left)*512/Math.max(1,rect.width);
@@ -11265,60 +11260,20 @@ function bindEditorCanvasSelection(){
     return -1;
   };
   cv.addEventListener('click',e=>{
-    if(photoMoveMode)return;
     const hit=hitLayer(e);
-    if(hit>=0){state.activeLayer=hit;updateLayerControls();}
+    if(hit>=0&&hit!==state.activeLayer){state.activeLayer=hit;updateLayerControls()}
   });
-  cv.addEventListener('pointerdown',e=>{
-    if(!photoMoveMode||pointer!==null)return;
-    if(e.pointerType==='mouse'&&e.button!==0)return;
-    const hit=hitLayer(e);if(hit<0)return;
-    state.activeLayer=hit;updateLayerControls();
-    if(state.editorLayers[hit]&&state.editorLayers[hit].locked)return;
-    pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-    try{cv.setPointerCapture(pointer)}catch(_){}
-    e.preventDefault();
-  });
-  cv.addEventListener('pointermove',e=>{
-    if(pointer===null||e.pointerId!==pointer)return;
-    const r=cv.getBoundingClientRect(),l=state.editorLayers[state.activeLayer];if(!l||l.locked)return;
-    l.x+=(e.clientX-lastX)*512/Math.max(1,r.width);
-    l.y+=(e.clientY-lastY)*512/Math.max(1,r.height);
-    lastX=e.clientX;lastY=e.clientY;markEditorDirty();e.preventDefault();
-  });
-  const finish=e=>{if(pointer!==null&&e.pointerId===pointer)pointer=null};
-  cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
 }
 function setPhotoMoveMode(on){
-  const active=state.editorLayers[state.activeLayer];
-  photoMoveMode=!!on&&!!active&&!active.locked;
-  $('#editorCanvasWrap').classList.toggle('drag-mode',photoMoveMode);
-  $('#btnDragPhoto').setAttribute('aria-pressed',String(photoMoveMode));
-  $('#btnDragPhoto').title=photoMoveMode?'Nonaktifkan geser foto':'Aktifkan geser foto';
+  // Legacy entry point retained for the editor's close/reset flow.
+  photoMoveMode=false;
+  const wrap=$('#editorCanvasWrap');if(wrap)wrap.classList.remove('drag-mode');
 }
-
 function deleteActivePhoto(){
   if(state.activeLayer<0||!state.editorLayers[state.activeLayer]||state.editorLayers[state.activeLayer].locked)return;
   state.editorLayers.splice(state.activeLayer,1);
   state.activeLayer=state.editorLayers.length?Math.min(state.activeLayer,state.editorLayers.length-1):-1;
   markEditorDirty();toast('FOTO DIHAPUS');
-}
-function adjustActivePhoto(action){
-  const l=state.editorLayers[state.activeLayer];if(!l||l.locked)return;
-  const step=18,scaleStep=1.12;
-  switch(action){
-    case 'move-up':l.y-=step;break;
-    case 'move-down':l.y+=step;break;
-    case 'move-left':l.x-=step;break;
-    case 'move-right':l.x+=step;break;
-    case 'zoom-in':l.scale=Math.min(4,l.scale*scaleStep);break;
-    case 'zoom-out':l.scale=Math.max(.12,l.scale/scaleStep);break;
-    case 'width-up':l.stretch=Math.min(8,(Number(l.stretch)||1)*scaleStep);break;
-    case 'width-down':l.stretch=Math.max(.08,(Number(l.stretch)||1)/scaleStep);break;
-    case 'height-up':l.stretchY=Math.min(8,(Number(l.stretchY)||1)*scaleStep);break;
-    case 'height-down':l.stretchY=Math.max(.08,(Number(l.stretchY)||1)/scaleStep);break;
-  }
-  markEditorDirty();
 }
 function toggleActivePhotoLock(){
   const layer=state.editorLayers[state.activeLayer];if(!layer)return;
@@ -11328,14 +11283,81 @@ function toggleActivePhotoLock(){
   toast(layer.locked?'FOTO TERKUNCI':'KUNCI FOTO DIBUKA');
 }
 function bindPhotoTools(){
-  document.querySelectorAll('[data-photo-adjust]').forEach(btn=>btn.addEventListener('click',()=>adjustActivePhoto(btn.dataset.photoAdjust)));
+  const handles=[...document.querySelectorAll('[data-photo-drag]')];
+  let drag=null;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const localPoint=(e,rect)=>({x:(e.clientX-rect.left)*512/Math.max(1,rect.width),y:(e.clientY-rect.top)*512/Math.max(1,rect.height)});
+  const finish=(e)=>{
+    if(!drag||(e&&e.pointerId!==drag.pointerId))return;
+    const active=drag.handle;drag=null;
+    active.classList.remove('is-dragging');
+    document.documentElement.classList.remove('photo-handle-dragging');
+  };
+  handles.forEach(handle=>{
+    handle.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      const layer=state.editorLayers[state.activeLayer];
+      if(!layer||layer.locked){e.preventDefault();e.stopPropagation();return}
+      const canvas=$('#editorCanvas'),rect=canvas.getBoundingClientRect(),p=localPoint(e,rect),r=layerRect(layer);
+      const kind=handle.dataset.photoDrag;
+      drag={pointerId:e.pointerId,handle,kind,layer,index:state.activeLayer,rect,
+        startX:p.x,startY:p.y,
+        x:layer.x,y:layer.y,scale:layer.scale,
+        stretch:Number(layer.stretch)||1,stretchY:Number(layer.stretchY)||1,
+        width:Math.max(1,r.w),height:Math.max(1,r.h),
+        centerX:r.x+r.w/2,centerY:r.y+r.h/2,
+        startRadius:Math.max(1,Math.hypot(p.x-(r.x+r.w/2),p.y-(r.y+r.h/2)))};
+      handle.classList.add('is-dragging');
+      document.documentElement.classList.add('photo-handle-dragging');
+      try{handle.setPointerCapture(e.pointerId)}catch(_){}
+      e.preventDefault();e.stopPropagation();
+    });
+    handle.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.pointerId||drag.handle!==handle)return;
+      const p=localPoint(e,drag.rect),dx=p.x-drag.startX,dy=p.y-drag.startY,l=drag.layer;
+      if(state.activeLayer!==drag.index||l.locked){finish(e);return}
+      switch(drag.kind){
+        case 'move':
+          l.x=drag.x+dx;l.y=drag.y+dy;break;
+        case 'scale':{
+          const radius=Math.max(1,Math.hypot(p.x-drag.centerX,p.y-drag.centerY));
+          l.scale=clamp(drag.scale*(radius/drag.startRadius),.12,4);break;
+        }
+        case 'width-left':
+          l.stretch=clamp(drag.stretch*(1-dx/drag.width),.08,8);break;
+        case 'width-right':
+          l.stretch=clamp(drag.stretch*(1+dx/drag.width),.08,8);break;
+        case 'height-top':
+          l.stretchY=clamp(drag.stretchY*(1-dy/drag.height),.08,8);break;
+        case 'height-bottom':
+          l.stretchY=clamp(drag.stretchY*(1+dy/drag.height),.08,8);break;
+      }
+      markEditorDirty();e.preventDefault();e.stopPropagation();
+    });
+    handle.addEventListener('pointerup',finish);
+    handle.addEventListener('pointercancel',finish);
+    handle.addEventListener('lostpointercapture',finish);
+    handle.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();return}
+      const layer=state.editorLayers[state.activeLayer];if(!layer||layer.locked)return;
+      const step=e.shiftKey?12:3;
+      if(handle.dataset.photoDrag==='move'){
+        if(e.key==='ArrowLeft')layer.x-=step;else if(e.key==='ArrowRight')layer.x+=step;else if(e.key==='ArrowUp')layer.y-=step;else if(e.key==='ArrowDown')layer.y+=step;else return;
+      }else if(handle.dataset.photoDrag==='scale'){
+        if(e.key==='ArrowLeft'||e.key==='ArrowDown')layer.scale=clamp(layer.scale*.96,.12,4);
+        else if(e.key==='ArrowRight'||e.key==='ArrowUp')layer.scale=clamp(layer.scale*1.04,.12,4);else return;
+      }else if(handle.dataset.photoDrag.startsWith('width-')){
+        if(e.key==='ArrowLeft')layer.stretch=clamp((Number(layer.stretch)||1)*.96,.08,8);
+        else if(e.key==='ArrowRight')layer.stretch=clamp((Number(layer.stretch)||1)*1.04,.08,8);else return;
+      }else if(handle.dataset.photoDrag.startsWith('height-')){
+        if(e.key==='ArrowUp')layer.stretchY=clamp((Number(layer.stretchY)||1)*1.04,.08,8);
+        else if(e.key==='ArrowDown')layer.stretchY=clamp((Number(layer.stretchY)||1)*.96,.08,8);else return;
+      }
+      markEditorDirty();e.preventDefault();
+    });
+  });
   $('#btnLockPhoto').addEventListener('click',toggleActivePhotoLock);
   $('#btnDeleteLayer').addEventListener('click',deleteActivePhoto);
-  $('#btnDragPhoto').addEventListener('click',()=>{
-    if(!state.editorLayers[state.activeLayer])return;
-    setPhotoMoveMode(!photoMoveMode);
-    toast(photoMoveMode?'MODE GESER AKTIF':'MODE GESER NONAKTIF');
-  });
 }
 
 function rgbaAt(w,h,srcCanvas){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(srcCanvas,0,0,w,h);return g.getImageData(0,0,w,h).data}
@@ -11629,6 +11651,36 @@ window.addEventListener('DOMContentLoaded',()=>{
   .photo-overlay-btn.photo-lock svg{width:21px;height:21px}
 }
 @media(prefers-reduced-motion:no-preference){.photo-overlay-btn{transition:background .12s,border-color .12s,opacity .12s,box-shadow .12s}}
+</style>
+
+
+<style id="jg-photo-true-drag-handles">
+#photoOverlayControls{pointer-events:none!important;overflow:visible!important}
+.photo-drag-handle{
+  position:absolute;z-index:4;display:grid;place-items:center;
+  width:22px;height:22px;min-width:22px;min-height:22px;padding:0;
+  border:1px solid rgba(231,220,255,.84);border-radius:7px;
+  background:rgba(29,24,43,.94);color:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.15);
+  transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;
+  cursor:grab;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.photo-drag-handle svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.photo-drag-handle.photo-scale{border-radius:50%;background:rgba(48,37,70,.97)}
+.photo-drag-handle.photo-width-left,.photo-drag-handle.photo-width-right{width:20px;height:25px;border-radius:7px}
+.photo-drag-handle.photo-height-top,.photo-drag-handle.photo-height-bottom{width:25px;height:20px;border-radius:7px}
+.photo-drag-handle.photo-move{border-radius:50%;background:rgba(67,52,98,.97)}
+.photo-drag-handle.is-dragging{cursor:grabbing;background:rgba(126,96,184,.98);border-color:#fff;transform:translate(-50%,-50%) scale(1.08);box-shadow:0 0 0 3px rgba(220,205,255,.28),0 3px 12px rgba(0,0,0,.5)}
+.photo-drag-handle.is-disabled{opacity:.25;pointer-events:none;cursor:not-allowed}
+.photo-overlay-btn.photo-lock{pointer-events:auto;touch-action:manipulation}
+html.photo-handle-dragging,html.photo-handle-dragging body{overscroll-behavior:none}
+@media(max-width:390px){
+  .photo-drag-handle{width:20px;height:20px;min-width:20px;min-height:20px;border-radius:6px}
+  .photo-drag-handle svg{width:12px;height:12px}
+  .photo-drag-handle.photo-width-left,.photo-drag-handle.photo-width-right{width:18px;height:23px}
+  .photo-drag-handle.photo-height-top,.photo-drag-handle.photo-height-bottom{width:23px;height:18px}
+}
 </style>
 
 </body></html>
