@@ -42,6 +42,7 @@ body:before{
   radial-gradient(70% 70% at 50% 30%,rgba(205,184,245,.09),transparent 70%),#07060a;
   overflow:hidden;flex:none}
 .stage canvas{display:block;width:100%;height:100%}
+.camera-hint{position:absolute;left:10px;bottom:12px;z-index:2;max-width:62%;padding:6px 8px;border:1px solid rgba(205,184,245,.13);border-radius:8px;background:rgba(7,6,10,.42);color:#9288a5;font-size:7px;line-height:1.35;letter-spacing:.13em;pointer-events:none;backdrop-filter:blur(5px)}
 .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:10px;letter-spacing:.30em;color:#4c4658;text-transform:uppercase;pointer-events:none;text-align:center;padding:0 30px;line-height:2}
 .stage-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
@@ -174,9 +175,10 @@ button{font-family:inherit;user-select:none;-webkit-user-select:none}
   <div class="stage">
     <canvas id="viewer" aria-label="Preview model 3D"></canvas>
     <div class="empty" id="empty">PILIH MODEL</div>
+    <div class="camera-hint" aria-hidden="true">GESER: KAMERA · CUBIT: ZOOM</div>
     <div class="stage-tools">
-      <button type="button" class="chip" id="btnFront">DEPAN</button>
-      <button type="button" class="chip" id="btnRot">PUTAR</button>
+      <button type="button" class="chip" id="btnFront">RESET KAMERA</button>
+      <button type="button" class="chip" id="btnRot">ORBIT</button>
     </div>
   </div>
   <div class="body">
@@ -10060,8 +10062,12 @@ const state = {
 };
 const bundleCache = new Map();
 let astcCtx = null, astcReady = false, astcPromise = null;
-let renderer, scene, camera, root, mat, curMesh, camBase=3.2;
-let rotX=0, rotY=0, dist=1, dragging=false, activePointer=null, lx=0, ly=0;
+let renderer, scene, camera, root, mat, curMesh, floorGroup, floorShadow, camBase=3.2;
+// Kontrol preview mengorbitkan kamera; transformasi model tidak diubah saat drag.
+let camAzimuth=0, camElevation=0.16, camTargetY=1.0, modelHeight=2.0;
+let dist=1, dragging=false, activePointer=null, lx=0, ly=0;
+const cameraPointers=new Map();
+let pinchStartDistance=0, pinchStartZoom=1;
 const texCanvas=document.createElement('canvas'); texCanvas.width=texCanvas.height=S;
 const tctx=texCanvas.getContext('2d',{willReadFrequently:true});
 let canvasTex=null, editorCtx=null, nextPhotoMode='add', pickerMode='select';
@@ -10114,35 +10120,171 @@ function initViewer(){
   renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   renderer.outputEncoding=THREE.sRGBEncoding;
-  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(34,1,.01,100);
-  scene.add(new THREE.HemisphereLight(0xcdb8f5,0x14101c,.62));
-  const d1=new THREE.DirectionalLight(0xffffff,.82);d1.position.set(2.4,3.2,4.2);scene.add(d1);
-  const d2=new THREE.DirectionalLight(0x8f7bd6,.34);d2.position.set(-3,-1.2,-2.6);scene.add(d2);
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(34,1,.01,600);
+  // Kabut jarak jauh menyamarkan batas bidang lantai dan menyatu dengan latar preview.
+  scene.fog=new THREE.FogExp2(0x09070f,.014);
+  scene.add(new THREE.HemisphereLight(0xcdb8f5,0x14101c,.43));
+  const d1=new THREE.DirectionalLight(0xffffff,.56);d1.position.set(2.8,4.4,3.6);scene.add(d1);
+  const d2=new THREE.DirectionalLight(0x8f7bd6,.18);d2.position.set(-3,1.4,-2.6);scene.add(d2);
+
+  // Lantai studio luas dan seamless: tanpa grid/kotak, dengan material satin halus.
+  floorGroup=new THREE.Group();scene.add(floorGroup);
+
+  // Bidang lantai sangat lebar agar tepi lantai tidak terlihat saat kamera mengorbit.
+  const floorCanvas=document.createElement('canvas');
+  floorCanvas.width=floorCanvas.height=1024;
+  const floorCtx=floorCanvas.getContext('2d');
+  floorCtx.fillStyle='#171321';
+  floorCtx.fillRect(0,0,1024,1024);
+  const floorShade=floorCtx.createRadialGradient(512,512,30,512,512,760);
+  floorShade.addColorStop(0,'rgba(111,88,153,.10)');
+  floorShade.addColorStop(.28,'rgba(77,62,107,.075)');
+  floorShade.addColorStop(.62,'rgba(34,28,47,.045)');
+  floorShade.addColorStop(1,'rgba(3,3,7,.015)');
+  floorCtx.fillStyle=floorShade;
+  floorCtx.fillRect(0,0,1024,1024);
+  const floorTex=new THREE.CanvasTexture(floorCanvas);
+  floorTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const floorMat=new THREE.MeshStandardMaterial({
+    map:floorTex,color:0xe4deed,roughness:.52,metalness:.07
+  });
+  const floorPlane=new THREE.Mesh(new THREE.PlaneGeometry(420,420),floorMat);
+  floorPlane.rotation.x=-Math.PI/2;
+  floorPlane.position.y=-.025;
+  floorPlane.receiveShadow=true;
+  floorGroup.add(floorPlane);
+
+  // Dinding kabut 360 derajat di batas pandang: gradasi transparan menutup ujung lantai dengan blur lembut.
+  const fogCanvas=document.createElement('canvas');
+  fogCanvas.width=8;fogCanvas.height=512;
+  const fogCtx=fogCanvas.getContext('2d');
+  const fogGrad=fogCtx.createLinearGradient(0,0,0,512);
+  fogGrad.addColorStop(0,'rgba(139,128,158,0)');
+  fogGrad.addColorStop(.12,'rgba(139,128,158,.035)');
+  fogGrad.addColorStop(.28,'rgba(139,128,158,.16)');
+  fogGrad.addColorStop(.43,'rgba(139,128,158,.20)');
+  fogGrad.addColorStop(.68,'rgba(139,128,158,.075)');
+  fogGrad.addColorStop(1,'rgba(139,128,158,0)');
+  fogCtx.fillStyle=fogGrad;fogCtx.fillRect(0,0,8,512);
+  const fogTex=new THREE.CanvasTexture(fogCanvas);
+  fogTex.wrapS=THREE.RepeatWrapping;fogTex.wrapT=THREE.ClampToEdgeWrapping;
+  const fogWall=new THREE.Mesh(
+    new THREE.CylinderGeometry(38,38,13,128,1,true),
+    new THREE.MeshBasicMaterial({map:fogTex,transparent:true,opacity:.62,side:THREE.BackSide,depthWrite:false})
+  );
+  fogWall.position.y=6.45;
+  scene.add(fogWall);
+
+  // Pantulan cahaya studio yang sangat lembut di permukaan lantai.
+  const glowCanvas=document.createElement('canvas');
+  glowCanvas.width=glowCanvas.height=512;
+  const glowCtx=glowCanvas.getContext('2d');
+  const glowGrad=glowCtx.createRadialGradient(256,256,8,256,256,250);
+  glowGrad.addColorStop(0,'rgba(205,184,245,.075)');
+  glowGrad.addColorStop(.24,'rgba(164,137,215,.045)');
+  glowGrad.addColorStop(.58,'rgba(105,83,151,.022)');
+  glowGrad.addColorStop(1,'rgba(70,54,105,0)');
+  glowCtx.fillStyle=glowGrad;
+  glowCtx.fillRect(0,0,512,512);
+  const glowTex=new THREE.CanvasTexture(glowCanvas);
+  const floorGlow=new THREE.Mesh(
+    new THREE.PlaneGeometry(34,34),
+    new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide})
+  );
+  floorGlow.rotation.x=-Math.PI/2;
+  floorGlow.position.y=-.012;
+  floorGroup.add(floorGlow);
+
+  // Bayangan kontak dibuat lebar dan blur supaya model tampak menapak secara natural.
+  const shadowCanvas=document.createElement('canvas');
+  shadowCanvas.width=shadowCanvas.height=256;
+  const shadowCtx=shadowCanvas.getContext('2d');
+  const shadowGrad=shadowCtx.createRadialGradient(128,128,5,128,128,124);
+  shadowGrad.addColorStop(0,'rgba(0,0,0,.25)');
+  shadowGrad.addColorStop(.34,'rgba(0,0,0,.14)');
+  shadowGrad.addColorStop(.72,'rgba(0,0,0,.045)');
+  shadowGrad.addColorStop(1,'rgba(0,0,0,0)');
+  shadowCtx.fillStyle=shadowGrad;
+  shadowCtx.fillRect(0,0,256,256);
+  const shadowTex=new THREE.CanvasTexture(shadowCanvas);
+  floorShadow=new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6,5.6),
+    new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,side:THREE.DoubleSide})
+  );
+  floorShadow.rotation.x=-Math.PI/2;
+  floorShadow.position.y=.004;
+  floorGroup.add(floorShadow);
+
   root=new THREE.Group();scene.add(root);
   canvasTex=new THREE.CanvasTexture(texCanvas);canvasTex.flipY=true;canvasTex.anisotropy=4;
   mat=new THREE.MeshStandardMaterial({map:canvasTex,metalness:.04,roughness:.82,color:0xffffff});
-  resize();window.addEventListener('resize',resize);bindOrbit(cv);requestAnimationFrame(loop);
+  resize();window.addEventListener('resize',resize);bindOrbit(cv);updateCamera();requestAnimationFrame(loop);
 }
 function resize(){if(!renderer)return;const r=$('#viewer').parentElement.getBoundingClientRect();const w=Math.max(1,r.width),h=Math.max(1,r.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function clampZoom(v){return Math.max(.58,Math.min(2.65,v))}
+function pointerGap(){const p=[...cameraPointers.values()];if(p.length<2)return 0;return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
+function updateCamera(){
+  if(!camera)return;
+  const radius=camBase*dist,ce=Math.cos(camElevation),se=Math.sin(camElevation);
+  camera.position.set(Math.sin(camAzimuth)*ce*radius,camTargetY+se*radius,Math.cos(camAzimuth)*ce*radius);
+  camera.lookAt(0,camTargetY,0);
+}
 function bindOrbit(cv){
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    dragging=true;activePointer=e.pointerId;lx=e.clientX;ly=e.clientY;state.autoRot=false;$('#btnRot').classList.remove('on');
-    try{cv.setPointerCapture(e.pointerId)}catch(_){};e.preventDefault();
+    cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    state.autoRot=false;$('#btnRot').classList.remove('on');
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    if(cameraPointers.size===1){dragging=true;activePointer=e.pointerId;lx=e.clientX;ly=e.clientY}
+    else if(cameraPointers.size===2){dragging=false;activePointer=null;pinchStartDistance=pointerGap();pinchStartZoom=dist}
+    e.preventDefault();
   });
   cv.addEventListener('pointermove',e=>{
+    if(!cameraPointers.has(e.pointerId))return;
+    cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(cameraPointers.size>=2){
+      const gap=pointerGap();
+      if(pinchStartDistance>0&&gap>0)dist=clampZoom(pinchStartZoom*(pinchStartDistance/gap));
+      updateCamera();e.preventDefault();return;
+    }
     if(!dragging||e.pointerId!==activePointer)return;
     const dx=e.clientX-lx,dy=e.clientY-ly;
-    rotY+=dx*.009;rotX+=dy*.009;
-    lx=e.clientX;ly=e.clientY;e.preventDefault();
+    // Drag mengorbitkan kamera mengelilingi model; root/model tidak diputar atau digeser.
+    camAzimuth-=dx*.008;
+    camElevation=Math.max(.045,Math.min(1.28,camElevation-dy*.0075));
+    lx=e.clientX;ly=e.clientY;updateCamera();e.preventDefault();
   });
-  const finish=e=>{if(activePointer!==null&&e.pointerId!==activePointer)return;dragging=false;activePointer=null};
+  const finish=e=>{
+    cameraPointers.delete(e.pointerId);
+    if(cameraPointers.size===1){
+      const [id,p]=cameraPointers.entries().next().value;activePointer=id;dragging=true;lx=p.x;ly=p.y;pinchStartDistance=0;
+    }else if(cameraPointers.size===0){dragging=false;activePointer=null;pinchStartDistance=0}
+  };
   cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
-  cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.48,Math.min(2.5,dist+e.deltaY*.0012))},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();dist=clampZoom(dist+e.deltaY*.0012);updateCamera()},{passive:false});
 }
-function loop(){requestAnimationFrame(loop);if(!renderer)return;if(state.autoRot&&!dragging)rotY+=.006;if(curMesh){root.rotation.set(-rotX,rotY,0);camera.position.set(0,.12,camBase*dist);camera.lookAt(0,0,0)}renderer.render(scene,camera)}
-function setGeometry(meshMeta){if(curMesh){root.remove(curMesh);curMesh.geometry.dispose()}const g=new THREE.BufferGeometry();const pos=new Float32Array(meshMeta.verts.length*3);meshMeta.verts.forEach((v,i)=>{pos[i*3]=v[0];pos[i*3+1]=v[1];pos[i*3+2]=v[2]});const nor=new Float32Array(meshMeta.norms.length*3);meshMeta.norms.forEach((v,i)=>{nor[i*3]=v[0];nor[i*3+1]=v[1];nor[i*3+2]=v[2]});const uv=new Float32Array(meshMeta.uvs.length*2);meshMeta.uvs.forEach((v,i)=>{uv[i*2]=v[0];uv[i*2+1]=v[1]});g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(meshMeta.idx);g.computeBoundingSphere();g.center();root.scale.setScalar(1.15/(g.boundingSphere.radius||1));curMesh=new THREE.Mesh(g,mat);root.add(curMesh)}
+function loop(){requestAnimationFrame(loop);if(!renderer)return;if(state.autoRot&&!dragging){camAzimuth-=.004;updateCamera()}renderer.render(scene,camera)}
+function setGeometry(meshMeta){
+  if(curMesh){root.remove(curMesh);curMesh.geometry.dispose()}
+  const g=new THREE.BufferGeometry(),pos=new Float32Array(meshMeta.verts.length*3),nor=new Float32Array(meshMeta.norms.length*3),uv=new Float32Array(meshMeta.uvs.length*2);
+  meshMeta.verts.forEach((v,i)=>{pos[i*3]=v[0];pos[i*3+1]=v[1];pos[i*3+2]=v[2]});
+  meshMeta.norms.forEach((v,i)=>{nor[i*3]=v[0];nor[i*3+1]=v[1];nor[i*3+2]=v[2]});
+  meshMeta.uvs.forEach((v,i)=>{uv[i*2]=v[0];uv[i*2+1]=v[1]});
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(meshMeta.idx);
+  g.center();g.computeBoundingBox();g.computeBoundingSphere();
+  const radius=g.boundingSphere.radius||1,scale=1.15/radius;
+  root.scale.setScalar(scale);
+  // Geser root satu kali saat model diganti agar titik terbawah tepat menyentuh lantai.
+  const minY=g.boundingBox?g.boundingBox.min.y: -radius;
+  const maxY=g.boundingBox?g.boundingBox.max.y: radius;
+  root.position.set(0,-minY*scale,0);
+  modelHeight=Math.max(.2,(maxY-minY)*scale);
+  camTargetY=Math.max(.12,modelHeight*.48);
+  if(floorShadow)floorShadow.position.set(0,.004,.02);
+  curMesh=new THREE.Mesh(g,mat);curMesh.castShadow=true;root.add(curMesh);
+  updateCamera();
+}
 function applyCanvasToModel(canvas){tctx.setTransform(1,0,0,1,0,0);tctx.clearRect(0,0,S,S);tctx.drawImage(canvas,0,0,S,S);canvasTex.needsUpdate=true}
 
 async function selectSkin(key,skinIdx){
@@ -10505,7 +10647,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
-  $('#btnFront').addEventListener('click',()=>{rotX=0;rotY=0;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on')});
+  $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=.16;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
   $('#btnRot').addEventListener('click',()=>{state.autoRot=!state.autoRot;$('#btnRot').classList.toggle('on',state.autoRot)});
   ['#closeModel','#closeEdit','#closeVersion'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
 });
