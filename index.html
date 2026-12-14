@@ -10473,16 +10473,37 @@ function textureFormatInfo(skin){return TEXTURE_FORMATS[Number(skin&&skin.tfmt)]
 function requireAstcFormat(skin){const info=textureFormatInfo(skin);if(info.kind!=='astc')throw new Error('Format '+info.label+' belum didukung oleh editor texture; ekspor dihentikan agar texture tidak menjadi hitam.');return info;}
 function astcMipBytes(w,h,block=8){return Math.ceil(w/block)*Math.ceil(h/block)*16;}
 function astcMipChainBytes(width,height,block=8){let w=width,h=height,total=0,count=0;for(let i=0;i<16;i++){total+=astcMipBytes(w,h,block);count++;if(w===1&&h===1)break;w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));}return{byteLength:total,mipCount:count};}
-// Unity 2018 Texture2D serialized layout: m_StreamData.offset/size/path
-// immediately follow the mip/texture-settings fields. Keep the streamed
-// resource size synchronized with m_CompleteImageSize on every export.
-function textureStreamDataFields(skin){
-  const w=Number(skin&&skin.fields&&skin.fields.w);
+// Texture2D serialisasi tidak selalu memakai layout yang sama pada semua pack.
+// PACK 102 memakai field m_CompleteImageSize 64-bit sehingga field setelahnya
+// bergeser 4 byte dibanding layout pack lama. Cari m_StreamData dari nilai
+// offset/size/path yang benar-benar tersimpan, bukan mengunci satu offset.
+function textureStreamDataFields(skin,stream){
+  const meta=skin&&skin.fields,w=Number(meta&&meta.w);
   if(!Number.isSafeInteger(w)||w<0)throw new Error('Offset Texture2D '+(skin&&skin.name||'texture')+' tidak valid');
-  return{offset:w+72,size:w+76,pathLength:w+80,path:w+84};
+  if(skin._streamFields)return skin._streamFields;
+  const formatDelta=Number(meta.fmt)-w-12;
+  const preferred=72+(Number.isFinite(formatDelta)?Math.max(0,Math.min(16,formatDelta)):0);
+  if(!stream){return{offset:w+preferred,size:w+preferred+4,pathLength:w+preferred+8,path:w+preferred+12};}
+  const v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  const expectedOffset=Number(skin.resOff),capacity=Number(skin.resSize);
+  const deltas=[preferred,72,76,80,68,84,88,92,96,100,104,108];
+  const tried=new Set();
+  for(const delta of deltas){
+    if(tried.has(delta))continue;tried.add(delta);
+    const candidate={offset:w+delta,size:w+delta+4,pathLength:w+delta+8,path:w+delta+12};
+    if(candidate.offset<0||candidate.pathLength+4>stream.length)continue;
+    const offset=v.getUint32(candidate.offset,true),size=v.getUint32(candidate.size,true),pathLength=v.getUint32(candidate.pathLength,true);
+    if(!Number.isSafeInteger(pathLength)||pathLength<1||pathLength>2048||candidate.path+pathLength>stream.length)continue;
+    if(offset!==expectedOffset||!Number.isSafeInteger(capacity)||capacity<=0||size<=0||size>capacity)continue;
+    let path='';for(let i=0;i<pathLength;i++)path+=String.fromCharCode(stream[candidate.path+i]);
+    if(!/\.resS$/i.test(path))continue;
+    Object.defineProperty(skin,'_streamFields',{value:candidate,writable:true,configurable:true});
+    return candidate;
+  }
+  throw new Error('Tidak menemukan m_StreamData yang cocok dengan offset '+expectedOffset+' dan resource .resS untuk '+(skin.name||'texture'));
 }
 function readTextureStreamData(stream,skin,label='texture'){
-  const f=textureStreamDataFields(skin),v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  const f=textureStreamDataFields(skin,stream),v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
   for(const [name,off] of Object.entries(f))if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Field m_StreamData '+name+' '+label+' berada di luar bundle');
   const offset=v.getUint32(f.offset,true),size=v.getUint32(f.size,true),pathLength=v.getUint32(f.pathLength,true);
   if(pathLength>2048||f.path+pathLength>stream.length)throw new Error('Path m_StreamData '+label+' tidak valid');
