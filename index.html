@@ -10468,6 +10468,23 @@ function textureFormatInfo(skin){return TEXTURE_FORMATS[Number(skin&&skin.tfmt)]
 function requireAstcFormat(skin){const info=textureFormatInfo(skin);if(info.kind!=='astc')throw new Error('Format '+info.label+' belum didukung oleh editor texture; ekspor dihentikan agar texture tidak menjadi hitam.');return info;}
 function astcMipBytes(w,h,block=8){return Math.ceil(w/block)*Math.ceil(h/block)*16;}
 function astcMipChainBytes(width,height,block=8){let w=width,h=height,total=0,count=0;for(let i=0;i<16;i++){total+=astcMipBytes(w,h,block);count++;if(w===1&&h===1)break;w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));}return{byteLength:total,mipCount:count};}
+// Unity 2018 Texture2D serialized layout: m_StreamData.offset/size/path
+// immediately follow the mip/texture-settings fields. Keep the streamed
+// resource size synchronized with m_CompleteImageSize on every export.
+function textureStreamDataFields(skin){
+  const w=Number(skin&&skin.fields&&skin.fields.w);
+  if(!Number.isSafeInteger(w)||w<0)throw new Error('Offset Texture2D '+(skin&&skin.name||'texture')+' tidak valid');
+  return{offset:w+72,size:w+76,pathLength:w+80,path:w+84};
+}
+function readTextureStreamData(stream,skin,label='texture'){
+  const f=textureStreamDataFields(skin),v=new DataView(stream.buffer,stream.byteOffset,stream.byteLength);
+  for(const [name,off] of Object.entries(f))if(!Number.isSafeInteger(off)||off<0||off+4>stream.length)throw new Error('Field m_StreamData '+name+' '+label+' berada di luar bundle');
+  const offset=v.getUint32(f.offset,true),size=v.getUint32(f.size,true),pathLength=v.getUint32(f.pathLength,true);
+  if(pathLength>2048||f.path+pathLength>stream.length)throw new Error('Path m_StreamData '+label+' tidak valid');
+  let path='';for(let i=0;i<pathLength;i++)path+=String.fromCharCode(stream[f.path+i]);
+  if(!/\.resS$/i.test(path))throw new Error('Resource path '+label+' bukan file .resS');
+  return{offset,size,path,fields:f};
+}
 function validateTextureHeader(stream,skin,label='texture'){
   const f=skin&&skin.fields;if(!f)throw new Error('Metadata header '+label+' tidak lengkap');
   const fields=['w','h','cs','fmt','mip'];
@@ -10486,10 +10503,13 @@ function validateTextureHeader(stream,skin,label='texture'){
   if(firstMip>capacity||firstMip>dataSize)throw new Error('Mip utama '+label+' tidak lengkap');
   if(chain.mipCount!==mipCount||chain.byteLength>capacity||chain.byteLength!==dataSize)
     throw new Error('Header texture '+label+' tidak konsisten: '+width+'x'+height+', '+info.label+', '+mipCount+' mip, '+dataSize+' byte');
+  const streamData=readTextureStreamData(stream,skin,label);
+  if(streamData.offset!==Number(skin.resOff))throw new Error('Offset m_StreamData '+label+' tidak cocok dengan lokasi .resS');
+  if(streamData.size<dataSize||streamData.size>capacity)throw new Error('Ukuran m_StreamData '+label+' tidak cocok dengan completeImageSize');
   // Refresh the catalogue record from the actual serialized header so all
   // later preview, resize, swap, and export steps use live values.
   skin.tw=width;skin.th=height;skin.tfmt=format;skin.tmips=mipCount;
-  return{width,height,dataSize,format,mipCount,firstMip,chainBytes:chain.byteLength,info};
+  return{width,height,dataSize,format,mipCount,firstMip,chainBytes:chain.byteLength,info,streamData};
 }
 function getTexturePayload(bundle,skin,label='texture'){
   const header=validateTextureHeader(bundle.stream,skin,label);
@@ -10503,7 +10523,7 @@ function getTexturePayload(bundle,skin,label='texture'){
     throw new Error('Offset data '+label+' berada di luar batas resource .resS');
   const data=bundle.stream.subarray(offset,offset+header.firstMip);
   if(data.length!==header.firstMip)throw new Error('Data mip utama '+label+' terpotong');
-  return{offset,capacity,data,header,resS};
+  return{offset,capacity,data,header,resS,streamData:header.streamData};
 }
 const MODEL_THUMB_FALLBACK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#29213a"/><stop offset="1" stop-color="#0c0a12"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><path d="M82 204 150 82l68 122Z" fill="none" stroke="#9d8abf" stroke-width="5" opacity=".6"/><circle cx="150" cy="160" r="27" fill="none" stroke="#bba9dc" stroke-width="4" opacity=".65"/><text x="150" y="250" fill="#cfc3e2" font-size="18" font-family="Arial" text-anchor="middle">PREVIEW TIDAK TERSEDIA</text></svg>');
 function setThumbFallback(imgEl){imgEl.src=MODEL_THUMB_FALLBACK;imgEl.classList.add('thumb-fallback');imgEl.alt='Preview model tidak tersedia';}
@@ -11578,7 +11598,10 @@ async function doExport(version){
       const rawTexture=sourceBundle.stream.slice(sourceBlobOff,sourceBlobOff+sourceSkin.resSize);
       texturePatches.push({off:blobOff,data:rawTexture},
         {off:skin.fields.cs,data:u32le(sourceMipBytes)},
-        {off:skin.fields.mip,data:u32le(sourceMipCount)});
+        {off:skin.fields.mip,data:u32le(sourceMipCount)},
+        // m_StreamData.size must match m_CompleteImageSize, not the slot's
+        // reserved capacity; the previous exporter left this stale.
+        {off:textureStreamDataFields(skin).size,data:u32le(sourceMipBytes)});
     }else if(state.textureEdited){
       const srcCanvas=state.appliedCanvas||state.baseCanvas;
       if(!srcCanvas)throw new Error('Texture belum tersedia');
@@ -11590,6 +11613,7 @@ async function doExport(version){
         const patches=[{off:blobOff,data:chain.data},
           {off:skin.fields.w,data:u32le(res)},{off:skin.fields.h,data:u32le(res)},
           {off:skin.fields.cs,data:u32le(chain.byteLength)},{off:skin.fields.fmt,data:u32le(skin.tfmt)},{off:skin.fields.mip,data:u32le(chain.mipCount)},
+          {off:textureStreamDataFields(skin).size,data:u32le(chain.byteLength)},
           ...meshPatches];
         setProcessProgress(22+i*11,'MENYUSUN BUNDLE');await tick();
         const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});
