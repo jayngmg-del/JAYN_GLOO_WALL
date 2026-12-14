@@ -11123,10 +11123,10 @@ function setGeometry(meshMeta){
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(meshMeta.idx);
   g.center();g.computeBoundingBox();g.computeBoundingSphere();
   // Skala dunia mengikuti ukuran map, bukan radius preview lama.
-  // Batas dimensi maksimum 0,30 unit map agar model seukuran penghuni rumah.
+  // Batas dimensi maksimum 0,11 unit map, mendekati tinggi pagar pembatas dekat tower.
   const boundsSize=g.boundingBox?g.boundingBox.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);
   const maxDimension=Math.max(boundsSize.x,boundsSize.y,boundsSize.z,1e-4);
-  const scale=.22/maxDimension;
+  const scale=.11/maxDimension;
   root.scale.setScalar(scale);
   // Titik terbawah model tetap menyentuh lantai setelah diskalakan.
   const minY=g.boundingBox?g.boundingBox.min.y:-maxDimension*.5;
@@ -11846,7 +11846,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#btnExport').addEventListener('click',()=>{if(!state.sel){toast('PILIH MODEL DULU');return}$('#sheetVersion').classList.add('on')});
   $('#closeVersion').addEventListener('click',()=>closeSheet('#sheetVersion'));
   document.querySelectorAll('[data-version]').forEach(b=>b.addEventListener('click',()=>doExport(b.dataset.version)));
-  $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=.16;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
+  $('#btnFront').addEventListener('click',()=>{camAzimuth=0;camElevation=.22;dist=1;state.autoRot=false;$('#btnRot').classList.remove('on');updateCamera()});
   $('#btnRot').addEventListener('click',()=>{state.autoRot=!state.autoRot;$('#btnRot').classList.toggle('on',state.autoRot)});
   ['#closeModel','#closeEdit','#closeVersion','#closeGuide'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(sel).click()}}));
 });
@@ -11857,7 +11857,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 (function(){
   const MAP_URL='clocktower_map.glb';
   let mapReady=false, mapRoot=null, mapGround=null, mapRaycaster=null;
-  let mapSpawn={x:-1.329,z:-0.238,y:0.405}, mapBounds={minX:-3.2,maxX:3.2,minZ:-4.25,maxZ:4.25};
+  let mapSpawn={x:-.729,z:2.312,y:0}, mapBounds={minX:-3.2,maxX:3.2,minZ:-4.25,maxZ:4.25};
   let userMovedModel=false, moveActive=false, moveLocked=false;
   let joy={x:0,y:0,pointer:null,centerX:0,centerY:0};
   let skyMesh=null, skyCanvas=null, skyTexture=null, stars=null, starsMaterial=null, upperClouds=[];
@@ -12045,7 +12045,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     window.__clocktowerMoveStep=function(dt){
       if(!moveActive||moveLocked||!root||(!joy.x&&!joy.y))return;
       const len=Math.hypot(joy.x,joy.y);if(len<.04)return;
-      const x=joy.x/Math.max(1,len),y=joy.y/Math.max(1,len),speed=1.55*dt;
+      const x=joy.x/Math.max(1,len),y=joy.y/Math.max(1,len),speed=.32*dt;
       const rightX=Math.cos(camAzimuth),rightZ=-Math.sin(camAzimuth);
       const forwardX=-Math.sin(camAzimuth),forwardZ=-Math.cos(camAzimuth);
       root.position.x+=(rightX*x+forwardX*(-y))*speed;
@@ -12090,16 +12090,12 @@ window.addEventListener('DOMContentLoaded',()=>{
           let best=null,bestArea=0;mapRoot.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),v=new THREE.Vector3();b.getSize(v);const area=v.x*v.z;if(area>bestArea){bestArea=area;best=o;}}});mapGround=best;
         }
         mapRaycaster=new THREE.Raycaster();
-        // Titik spawn mengikuti posisi penanda pada screenshot pengguna:
-        // plaza di sisi kiri area dasar Clock Tower, bukan titik tengah map.
-        // Jarak 0.452 unit dari pusat tower dipakai agar posisi konsisten dengan map GLB ini.
+        // Spawn tepat pada titik plaza yang dirujuk screenshot pengguna.
+        // Koordinat ini berasal dari ruang lokal GLB Clock Tower (X=8, Z=34),
+        // bukan offset perkiraan dari pusat tower. Polygon lantainya datar dan dapat di-raycast.
         mapRoot.updateMatrixWorld(true);
-        const towerMesh=mapRoot.getObjectByName('Tower_01_LOD0_0_Material.002_0');
-        if(towerMesh){
-          const towerBox=new THREE.Box3().setFromObject(towerMesh);
-          const towerCenter=towerBox.getCenter(new THREE.Vector3());
-          mapSpawn={x:towerCenter.x-.452,z:towerCenter.z,y:0};
-        }
+        const spawnPoint=mapRoot.localToWorld(new THREE.Vector3(8,0,34));
+        mapSpawn={x:spawnPoint.x,z:spawnPoint.z,y:0};
         // Snap ke permukaan lantai terdekat agar model tidak melayang/menembus map.
         if(!userMovedModel){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;}
         groundSnap();
@@ -12107,11 +12103,11 @@ window.addEventListener('DOMContentLoaded',()=>{
         if(floorGroup)floorGroup.visible=false;
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
-        camBase=1.08;
+        camBase=.56;
         camAzimuth=0;
-        camElevation=.16;
+        camElevation=.22;
         dist=1;
-        camera.fov=42;
+        camera.fov=45;
         camera.updateProjectionMatrix();
         camTargetY=root.position.y+Math.max(.05,modelHeight*.54);
         updateCamera();
@@ -12140,10 +12136,10 @@ window.addEventListener('DOMContentLoaded',()=>{
         const targetY=root
           ?root.position.y+Math.max(.05,modelHeight*.54)
           :camTargetY;
-        const radius=Math.max(.55,camBase*dist),ce=Math.cos(camElevation),se=Math.sin(camElevation);
+        const radius=Math.max(.34,camBase*dist),ce=Math.cos(camElevation),se=Math.sin(camElevation);
         // Third-person: kamera berada dekat di belakang dan sedikit di atas model.
         // Offset dipertahankan terhadap root sehingga kamera mengikuti setiap perpindahan analog.
-        const cameraY=targetY+se*radius+Math.max(.035,modelHeight*.25);
+        const cameraY=targetY+se*radius+Math.max(.028,modelHeight*.36);
         camera.position.set(
           cx+Math.sin(camAzimuth)*ce*radius,
           cameraY,
@@ -12200,7 +12196,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   });
 
   // The existing render loop calls this function on every frame.
-  window.__clocktowerDebug=()=>({mapReady,dayNight,moveActive,moveLocked,modelPos:root?root.position.toArray():null});
+  window.__clocktowerDebug=()=>({mapReady,dayNight,moveActive,moveLocked,modelPos:root?root.position.toArray():null,spawn:mapSpawn,modelHeight,cameraDistance:camBase*dist,moveSpeed:.32});
 })();
 
 })();
