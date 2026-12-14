@@ -11122,13 +11122,19 @@ function setGeometry(meshMeta){
   meshMeta.uvs.forEach((v,i)=>{uv[i*2]=v[0];uv[i*2+1]=v[1]});
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(meshMeta.idx);
   g.center();g.computeBoundingBox();g.computeBoundingSphere();
-  const radius=g.boundingSphere.radius||1,scale=.56/radius; // ukuran model lebih proporsional terhadap map
+  // Skala dunia mengikuti ukuran map, bukan radius preview lama.
+  // Batas dimensi maksimum 0,30 unit map agar model seukuran penghuni rumah.
+  const boundsSize=g.boundingBox?g.boundingBox.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);
+  const maxDimension=Math.max(boundsSize.x,boundsSize.y,boundsSize.z,1e-4);
+  const scale=.30/maxDimension;
   root.scale.setScalar(scale);
-  // Geser root satu kali saat model diganti agar titik terbawah tepat menyentuh lantai.
-  const minY=g.boundingBox?g.boundingBox.min.y: -radius;
-  const maxY=g.boundingBox?g.boundingBox.max.y: radius;
-  root.position.set(0,-minY*scale,0);
-  modelHeight=Math.max(.2,(maxY-minY)*scale);
+  // Titik terbawah model tetap menyentuh lantai setelah diskalakan.
+  const minY=g.boundingBox?g.boundingBox.min.y:-maxDimension*.5;
+  const maxY=g.boundingBox?g.boundingBox.max.y:maxDimension*.5;
+  const groundOffset=-minY*scale;
+  root.userData.clocktowerGroundOffset=groundOffset;
+  root.position.set(0,groundOffset,0);
+  modelHeight=Math.max(.05,(maxY-minY)*scale);
   camTargetY=Math.max(.12,modelHeight*.48);
   if(floorShadow)floorShadow.position.set(0,.004,.02);
   curMesh=new THREE.Mesh(g,mat);curMesh.castShadow=true;root.add(curMesh);
@@ -11993,7 +11999,10 @@ window.addEventListener('DOMContentLoaded',()=>{
     const origin=new THREE.Vector3(root.position.x,12,root.position.z);
     mapRaycaster.set(origin,new THREE.Vector3(0,-1,0));
     const hits=mapRaycaster.intersectObject(mapGround,true);
-    if(hits.length)root.position.y=hits[0].point.y+.028;
+    if(hits.length){
+      const lift=Number(root.userData&&root.userData.clocktowerGroundOffset)||0;
+      root.position.y=hits[0].point.y+lift+.012;
+    }
   }
 
   function setupMapMovement(){
@@ -12079,15 +12088,29 @@ window.addEventListener('DOMContentLoaded',()=>{
           let best=null,bestArea=0;mapRoot.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),v=new THREE.Vector3();b.getSize(v);const area=v.x*v.z;if(area>bestArea){bestArea=area;best=o;}}});mapGround=best;
         }
         mapRaycaster=new THREE.Raycaster();
-        // Place the selected model on the broad terrain surface near the map centre.
+        // Letakkan model di lantai terbuka tepat di sisi tower, bukan di titik tengah map.
+        // Posisi dihitung dari bounding box Tower_01 agar konsisten dengan ukuran/orientasi GLB.
+        mapRoot.updateMatrixWorld(true);
+        const towerMesh=mapRoot.getObjectByName('Tower_01_LOD0_0_Material.002_0');
+        if(towerMesh){
+          const towerBox=new THREE.Box3().setFromObject(towerMesh);
+          const towerSize=towerBox.getSize(new THREE.Vector3());
+          const towerCenter=towerBox.getCenter(new THREE.Vector3());
+          mapSpawn={
+            x:towerBox.min.x-Math.max(.32,towerSize.x*1.15),
+            z:towerCenter.z,
+            y:0
+          };
+        }
+        // Snap ke permukaan lantai terdekat agar model tidak melayang/menembus map.
         if(!userMovedModel){root.position.x=mapSpawn.x;root.position.z=mapSpawn.z;}
         groundSnap();
         // Use map as the floor; model shadows now fall onto the actual map mesh.
         if(floorGroup)floorGroup.visible=false;
         if(floorShadow)floorShadow.visible=false;
         setupCloudHorizon();makeSky();
-        const centerY=root.position.y+Math.max(.3,modelHeight*.52);
-        camBase=10.2;camTargetY=centerY;updateCamera();
+        const centerY=root.position.y;
+        camBase=8.4;camTargetY=centerY;updateCamera();
         if($('#empty'))$('#empty').style.display='none';
         const hint=$('.camera-hint');if(hint)hint.textContent='GESER: KAMERA · CUBIT: ZOOM';
         toast('MAP CLOCK TOWER BERHASIL DIMUAT');
@@ -12110,7 +12133,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       updateCamera=function(){
         if(!camera)return;
         const cx=root?root.position.x:0,cz=root?root.position.z:0;
-        const targetY=root?root.position.y+Math.max(.3,modelHeight*.48):camTargetY;
+        const targetY=root?root.position.y:camTargetY;
         const radius=camBase*dist,ce=Math.cos(camElevation),se=Math.sin(camElevation);
         camera.position.set(cx+Math.sin(camAzimuth)*ce*radius,targetY+se*radius,cz+Math.cos(camAzimuth)*ce*radius);
         camera.lookAt(cx,targetY,cz);
