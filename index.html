@@ -11732,6 +11732,9 @@ async function doExport(version){
     const B=await getBundle(targetKey);setProcessProgress(13,'MEMBACA BUNDLE');await tick();
     const targetPayload=getTexturePayload(B,skin,'tujuan ekspor');
     const targetTextureFormat=targetPayload.header.info;
+    let outputTextureWidth=targetPayload.header.width;
+    let outputTextureHeight=targetPayload.header.height;
+    let outputUsedSafeResolution=false;
     const meshPatches=[];
     let sourceMeta=null,sourceBundle=null,sourceSkin=null,sourcePayload=null;
     if(state.swapSource){
@@ -11791,16 +11794,74 @@ async function doExport(version){
       const srcCanvas=state.appliedCanvas||state.baseCanvas;
       if(!srcCanvas)throw new Error('Texture sumber pengganti belum tersedia');
       const targetW=targetPayload.header.width,targetH=targetPayload.header.height;
-      setProcessProgress(25,'ENCODE ASTC '+targetW+'X'+targetH);await tick();
-      const chain=await encodeAstcMipChain(srcCanvas,targetW,targetH,skin.resSize,targetTextureFormat.block);
-      const patches=[{off:blobOff,data:chain.data},
-        {off:skin.fields.cs,data:u32le(chain.byteLength)},{off:skin.fields.fmt,data:u32le(skin.tfmt)},
+      const streamSizeOffset=textureStreamDataFields(skin,B.stream,
+        B.info.nodes.map(n=>n&&n[3]).filter(Boolean)).size;
+      const makeTexturePatches=(chain,width,height)=>[
+        {off:blobOff,data:chain.data},
+        {off:skin.fields.w,data:u32le(width)},
+        {off:skin.fields.h,data:u32le(height)},
+        {off:skin.fields.cs,data:u32le(chain.byteLength)},
+        {off:skin.fields.fmt,data:u32le(skin.tfmt)},
         {off:skin.fields.mip,data:u32le(chain.mipCount)},
-        {off:textureStreamDataFields(skin).size,data:u32le(chain.byteLength)},
-        ...meshPatches];
-      setProcessProgress(50,'MENYUSUN BUNDLE');await tick();
-      const result=ZENGINE.patch(B.bytes,patches,{optDepth:2048,depth:192,look:4});
-      if(!result.ok)throw new Error('Ukuran texture/mip tidak muat di ruang bundle tujuan');
+        {off:streamSizeOffset,data:u32le(chain.byteLength)},
+        ...meshPatches
+      ];
+      const normalCompression={optDepth:2048,depth:192,look:4};
+      const strongerCompression={opt:false,depth:512,look:8};
+      const isPowerOfTwo=n=>Number.isSafeInteger(n)&&n>0&&(n&(n-1))===0;
+      const largestSide=Math.max(targetW,targetH);
+      const canUse256=isPowerOfTwo(targetW)&&isPowerOfTwo(targetH)&&largestSide>256;
+      const initialMipBytes=astcMipChainBytes(targetW,targetH,targetTextureFormat.block).byteLength;
+      const initialCapacityOverflow=Math.max(0,initialMipBytes-skin.resSize);
+      let exportWidth=targetW,exportHeight=targetH;
+      let chain=null,patches=null,result=null,usedSafeResolution=false;
+
+      // Jangan mencoba encode ukuran yang sejak awal sudah melebihi ruang
+      // resource. Langsung alihkan ke fallback jika dimensinya mendukung.
+      if(initialCapacityOverflow){
+        result={ok:false,reason:'rantai mip melebihi kapasitas resource',over:initialCapacityOverflow};
+      }else{
+        setProcessProgress(25,'ENCODE ASTC '+targetW+'X'+targetH);await tick();
+        chain=await encodeAstcMipChain(srcCanvas,exportWidth,exportHeight,skin.resSize,targetTextureFormat.block);
+        patches=makeTexturePatches(chain,exportWidth,exportHeight);
+        setProcessProgress(50,'MENYUSUN BUNDLE');await tick();
+        result=ZENGINE.patch(B.bytes,patches,normalCompression);
+
+        // Jika kompresi standar tidak muat, coba pencarian LZ4 yang lebih dalam.
+        if(!result.ok){
+          setProcessProgress(53,'OPTIMASI KOMPRESI');await tick();
+          result=ZENGINE.patch(B.bytes,patches,strongerCompression);
+        }
+      }
+
+      // Panduan menjanjikan fallback 256. Dimensi diperkecil proporsional,
+      // tetap power-of-two, dan header + completeImageSize + m_StreamData.size
+      // ditulis ulang sesuai rantai mip baru.
+      if(!result.ok&&canUse256){
+        const scale=256/largestSide;
+        exportWidth=Math.max(1,Math.round(targetW*scale));
+        exportHeight=Math.max(1,Math.round(targetH*scale));
+        setProcessProgress(57,'RESOLUSI AWAL TIDAK MUAT · COBA 256');await tick();
+        chain=await encodeAstcMipChain(srcCanvas,exportWidth,exportHeight,skin.resSize,targetTextureFormat.block);
+        patches=makeTexturePatches(chain,exportWidth,exportHeight);
+        result=ZENGINE.patch(B.bytes,patches,normalCompression);
+        if(!result.ok){
+          setProcessProgress(65,'OPTIMASI TEXTURE 256');await tick();
+          result=ZENGINE.patch(B.bytes,patches,strongerCompression);
+        }
+        usedSafeResolution=true;
+      }
+      if(!result||!result.ok){
+        const overflow=Number(result&&result.over)||0;
+        const detail=initialCapacityOverflow
+          ?' Rantai mip awal melebihi kapasitas resource sebesar '+initialCapacityOverflow.toLocaleString('id-ID')+' byte.'
+          :(overflow?' Kelebihan ruang kompresi: '+overflow.toLocaleString('id-ID')+' byte.':'');
+        throw new Error((usedSafeResolution?'Texture resolusi aman':'Texture asli')+
+          ' tetap tidak muat dalam bundle berukuran asli setelah optimasi.'+detail+' Bundle sumber tidak diubah.');
+      }
+      outputTextureWidth=exportWidth;
+      outputTextureHeight=exportHeight;
+      outputUsedSafeResolution=usedSafeResolution;
       var encodedBundle=result;
     }
 
@@ -11817,10 +11878,21 @@ async function doExport(version){
       }
     }
     if(!built)throw new Error('Bundle tidak dapat disusun dengan ukuran asli');
+    if(built.bytes.length!==B.bytes.length)
+      throw new Error('Validasi ukuran gagal: bundle hasil tidak sama besar dengan file sumber');
     setProcessProgress(79,'MEMERIKSA ULANG BUNDLE');await tick();
     if(built.stream){
       const verified=validateBundleRoundTrip(built.bytes,built.stream);
       if(verified.stream.length!==B.stream.length)throw new Error('Validasi bundle gagal: panjang stream berubah');
+      // Baca ulang header Texture2D dan m_StreamData dari bundle hasil, bukan
+      // hanya mempercayai buffer ASTC yang baru saja ditulis.
+      const verifySkin={...skin};
+      const verifiedTexture=getTexturePayload(verified,verifySkin,'hasil ekspor');
+      if(verifiedTexture.header.width!==outputTextureWidth||
+         verifiedTexture.header.height!==outputTextureHeight||
+         verifiedTexture.header.dataSize!==verifiedTexture.header.chainBytes||
+         verifiedTexture.header.mipCount!==astcMipChainBytes(outputTextureWidth,outputTextureHeight,targetTextureFormat.block).mipCount)
+        throw new Error('Validasi texture hasil gagal: header, ukuran mip, atau dimensi tidak cocok');
     }
     setProcessProgress(82,state.swapSource?'MENERAPKAN MODEL & TEXTURE':'MEMBUAT ZIP');await tick();
     const packageName=version==='ORI'?'com.dts.freefireth':'com.dts.freefiremax';
@@ -11830,7 +11902,8 @@ async function doExport(version){
     const filename='GLOO WALL '+version+' '+suffix+'.zip';const blob=new Blob([zipped],{type:'application/zip'});const url=URL.createObjectURL(blob);
     setProcessProgress(96,'MENYIAPKAN UNDUHAN');await tick();
     const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
-    setProcessProgress(100,'SELESAI');await new Promise(r=>setTimeout(r,650));toast('FILE BERHASIL DIUNDUH');
+    setProcessProgress(100,'SELESAI');await new Promise(r=>setTimeout(r,650));
+    toast(outputUsedSafeResolution?'FILE DIUNDUH · TEXTURE RESOLUSI AMAN · SIZE SAMA':'FILE BERHASIL DIUNDUH');
   }catch(e){console.error(e);toast('PROSES GAGAL: '+e.message)}finally{resetProcessButton()}
 }
 
